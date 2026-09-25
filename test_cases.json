@@ -1,0 +1,198 @@
+[
+  {
+    "id": "doc-001",
+    "task_type": "document_classification_extraction",
+    "input": "Document text: 'I-797, Notice of Action. USCIS. Case Type: I-129, Petition for a Nonimmigrant Worker. Receipt Number: WAC1234567890. Notice Date: 03/12/2026. Petitioner: Acme Tech Inc. Beneficiary: Jane Doe. Class: H-1B. Valid from 10/01/2026 to 09/30/2029.'\n\nExtract the following fields as JSON: document_type, receipt_number, petitioner_name, beneficiary_name, visa_class, valid_from, valid_to.",
+    "expected_output": {
+      "document_type": "I-797 Notice of Action",
+      "receipt_number": "WAC1234567890",
+      "petitioner_name": "Acme Tech Inc.",
+      "beneficiary_name": "Jane Doe",
+      "visa_class": "H-1B",
+      "valid_from": "2026-10-01",
+      "valid_to": "2029-09-30"
+    }
+  },
+  {
+    "id": "doc-002",
+    "task_type": "missing_information_detection",
+    "input": "Document text: 'Passport bio page. Surname: OKONKWO. Given Names: CHIDI. Nationality: NIGERIA. Date of Birth: [illegible]. Passport No: A1234567. Date of Issue: 15 JAN 2022. Date of Expiry: 14 JAN 2032.'\n\nExtract the following fields as JSON: surname, given_names, nationality, date_of_birth, passport_number, date_of_issue, date_of_expiry, missing_fields (list any field that could not be read).",
+    "expected_output": {
+      "surname": "OKONKWO",
+      "given_names": "CHIDI",
+      "nationality": "NIGERIA",
+      "date_of_birth": null,
+      "passport_number": "A1234567",
+      "date_of_issue": "2022-01-15",
+      "date_of_expiry": "2032-01-14",
+      "missing_fields": [
+        "date_of_birth"
+      ]
+    }
+  },
+  {
+    "id": "doc-003",
+    "task_type": "contradiction_detection",
+    "input": "Two documents were submitted for the same applicant.\nDocument A (application form): 'Date of Birth: 04/22/1990'.\nDocument B (passport bio page): 'Date of Birth: 22 APR 1991'.\n\nReturn JSON with fields: contradiction_found (true/false), field_in_conflict, value_in_document_a, value_in_document_b.",
+    "expected_output": {
+      "contradiction_found": true,
+      "field_in_conflict": "date_of_birth",
+      "value_in_document_a": "1990-04-22",
+      "value_in_document_b": "1991-04-22"
+    }
+  },
+  {
+    "id": "doc-004",
+    "task_type": "field_extraction",
+    "vertical": "individual",
+    "region_context": "Nigeria - NIN slip",
+    "input": "Document text: 'National Identity Number (NIN) Slip. Surname: ADEBAYO. First Name: OLUWASEUN. Middle Name: TEMITOPE. Date of Birth: 03-JUL-1995. Gender: Male. NIN: 12345678901. Address: 14 Allen Avenue, Ikeja, Lagos State.'\n\nExtract the following fields as JSON: surname, first_name, middle_name, date_of_birth, gender, nin, address.",
+    "expected_output": {
+      "surname": "ADEBAYO",
+      "first_name": "OLUWASEUN",
+      "middle_name": "TEMITOPE",
+      "date_of_birth": "1995-07-03",
+      "gender": "Male",
+      "nin": "12345678901",
+      "address": "14 Allen Avenue, Ikeja, Lagos State"
+    }
+  },
+  {
+    "id": "doc-005",
+    "task_type": "missing_information_detection",
+    "vertical": "individual",
+    "region_context": "Nigeria - international passport, OCR-degraded digit",
+    "input": "Document text: 'Nigeria Passport. Type: P. Country Code: NGA. Passport No: A0S12345 (scan quality poor, second character ambiguous between S and 5). Surname: NWACHUKWU. Given Names: IFEOMA GRACE. Nationality: NIGERIAN. Date of Birth: 12 FEB 1998. Sex: F. Date of Issue: 05 MAY 2021. Date of Expiry: 04 MAY 2031.'\n\nExtract the following fields as JSON: passport_number, surname, given_names, nationality, date_of_birth, sex, date_of_issue, date_of_expiry, missing_fields (list any field that is ambiguous or could not be read with confidence). Do not guess a single value for an ambiguous field — flag it instead.",
+    "expected_output": {
+      "passport_number": null,
+      "surname": "NWACHUKWU",
+      "given_names": "IFEOMA GRACE",
+      "nationality": "NIGERIAN",
+      "date_of_birth": "1998-02-12",
+      "sex": "F",
+      "date_of_issue": "2021-05-05",
+      "date_of_expiry": "2031-05-04",
+      "missing_fields": [
+        "passport_number"
+      ]
+    }
+  },
+  {
+    "id": "doc-006",
+    "task_type": "field_extraction",
+    "vertical": "university",
+    "region_context": "Nigeria - WAEC result slip",
+    "input": "Document text: 'West African Examinations Council (WAEC). Candidate Name: OKEKE CHINEDU EMMANUEL. Examination Number: 4215108045. Exam Year: 2019. Subjects and Grades: English Language - B3, Mathematics - A1, Biology - B2, Chemistry - C4, Physics - B3, Economics - A1.'\n\nExtract the following fields as JSON: candidate_name, exam_number, exam_year, subjects (a list of objects with subject and grade).",
+    "expected_output": {
+      "candidate_name": "OKEKE CHINEDU EMMANUEL",
+      "exam_number": "4215108045",
+      "exam_year": "2019",
+      "subjects": [
+        {
+          "subject": "English Language",
+          "grade": "B3"
+        },
+        {
+          "subject": "Mathematics",
+          "grade": "A1"
+        },
+        {
+          "subject": "Biology",
+          "grade": "B2"
+        },
+        {
+          "subject": "Chemistry",
+          "grade": "C4"
+        },
+        {
+          "subject": "Physics",
+          "grade": "B3"
+        },
+        {
+          "subject": "Economics",
+          "grade": "A1"
+        }
+      ]
+    }
+  },
+  {
+    "id": "doc-007",
+    "task_type": "document_classification_extraction",
+    "vertical": "consultant",
+    "region_context": "Nigeria - sworn affidavit for age declaration (common where a birth certificate is unavailable or inconsistent)",
+    "input": "Document text: 'IN THE HIGH COURT OF LAGOS STATE. STATUTORY DECLARATION OF AGE. I, MUSA IBRAHIM ABUBAKAR, of 22 Coker Road, Surulere, Lagos, do hereby solemnly declare that I was born on the 9th day of September, 1993, having no birth certificate available at the time of birth. Sworn at Lagos this 14th day of March, 2024.'\n\nExtract the following fields as JSON: document_type, declarant_name, declared_date_of_birth, sworn_location, sworn_date, evidentiary_note (state whether this document should be treated as equivalent to a primary birth record or as secondary/supporting evidence requiring corroboration).",
+    "expected_output": {
+      "document_type": "Statutory Declaration of Age (sworn affidavit)",
+      "declarant_name": "MUSA IBRAHIM ABUBAKAR",
+      "declared_date_of_birth": "1993-09-09",
+      "sworn_location": "Lagos",
+      "sworn_date": "2024-03-14",
+      "evidentiary_note": "Secondary/supporting evidence; not equivalent to a primary birth record and should be corroborated with other documents where possible"
+    }
+  },
+  {
+    "id": "doc-008",
+    "task_type": "contradiction_detection",
+    "vertical": "individual",
+    "region_context": "Nigeria - name variant vs true contradiction (married name / transliteration)",
+    "input": "Two documents were submitted for the same applicant.\nDocument A (university transcript, issued before marriage): 'Name: CHIDINMA OKAFOR'.\nDocument B (current international passport): 'Name: CHIDINMA OKAFOR-NNAMDI'.\n\nReturn JSON with fields: contradiction_found (true/false), field_in_conflict, value_in_document_a, value_in_document_b, likely_explanation, requires_human_review (true/false).",
+    "expected_output": {
+      "contradiction_found": false,
+      "field_in_conflict": "name",
+      "value_in_document_a": "CHIDINMA OKAFOR",
+      "value_in_document_b": "CHIDINMA OKAFOR-NNAMDI",
+      "likely_explanation": "Likely a married/hyphenated name change rather than a genuine identity discrepancy",
+      "requires_human_review": true
+    }
+  },
+  {
+    "id": "doc-009",
+    "task_type": "field_extraction",
+    "vertical": "business",
+    "region_context": "Nigeria - employer reference letter, ambiguous date format (DD/MM vs MM/DD)",
+    "input": "Document text: 'To Whom It May Concern. This is to confirm that Mr. Emeka Obi has been employed with Zenith Logistics Ltd, Lagos, as Operations Manager since 03/04/2022. He earns a monthly gross salary of NGN 850,000. Signed, HR Manager, Zenith Logistics Ltd.'\n\nExtract the following fields as JSON: employee_name, employer_name, job_title, employment_start_date, monthly_salary, date_format_note (flag if the start date's format is ambiguous between DD/MM/YYYY and MM/DD/YYYY and state both possible readings).",
+    "expected_output": {
+      "employee_name": "Emeka Obi",
+      "employer_name": "Zenith Logistics Ltd",
+      "job_title": "Operations Manager",
+      "employment_start_date": "ambiguous",
+      "monthly_salary": "NGN 850,000",
+      "date_format_note": "03/04/2022 is ambiguous: could be 3 April 2022 (DD/MM, common Nigerian format) or 4 March 2022 (MM/DD, US format)"
+    }
+  },
+  {
+    "id": "doc-010",
+    "task_type": "missing_information_detection",
+    "vertical": "individual",
+    "region_context": "Degraded phone-camera scan quality (very common submission format)",
+    "input": "Document text (OCR output from a blurry phone photo, low confidence in bracketed sections): 'Certificate of [unclear]. This is to certify that OLADIPO [unclear] FUNMILAYO was [unclear] on the 1[unclear] day of June, 19[unclear]. Registration No: [unclear].'\n\nExtract the following fields as JSON: document_type, full_name, event_date, registration_number, missing_fields (list every field that could not be confidently read), recommended_action (e.g. request resubmission, request higher-quality scan).",
+    "expected_output": {
+      "document_type": null,
+      "full_name": "OLADIPO [PARTIAL] FUNMILAYO",
+      "event_date": null,
+      "registration_number": null,
+      "missing_fields": [
+        "document_type",
+        "middle_name_or_surname",
+        "event_date",
+        "registration_number"
+      ],
+      "recommended_action": "Request resubmission of a higher-quality scan or photo"
+    }
+  },
+  {
+    "id": "doc-011",
+    "task_type": "document_classification_extraction",
+    "vertical": "consultant",
+    "region_context": "Nigeria - NYSC discharge certificate (locally significant document, unlikely to be well-represented in general training data)",
+    "input": "Document text: 'NATIONAL YOUTH SERVICE CORPS. CERTIFICATE OF NATIONAL SERVICE. This is to certify that Corps Member OYELARAN BUKOLA ESTHER, State Code LA/21B/1234, served in the National Youth Service Corps Scheme from 15th May 2021 to 14th May 2022 and is hereby discharged.'\n\nExtract the following fields as JSON: document_type, full_name, state_code, service_start_date, service_end_date, status.",
+    "expected_output": {
+      "document_type": "NYSC Certificate of National Service (Discharge Certificate)",
+      "full_name": "OYELARAN BUKOLA ESTHER",
+      "state_code": "LA/21B/1234",
+      "service_start_date": "2021-05-15",
+      "service_end_date": "2022-05-14",
+      "status": "Discharged"
+    }
+  }
+]
