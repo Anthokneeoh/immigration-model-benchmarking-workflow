@@ -70,12 +70,12 @@ These capabilities are intended for later phases of the Immigration AI strategy.
 ## Repository Contents
 
 - `benchmark_runner.py` — benchmark execution script
-- `test_cases.json` — consolidated benchmark cases
+- `test_cases.json` — benchmark cases
 - `evaluation_rubric.md` — evaluation and scoring criteria
 - `requirements.txt` — Python dependencies
 - `.env.example` — required environment variables
 
-Generated benchmark results and local credentials are intentionally excluded from version control.
+Generated benchmark results are intentionally excluded from version control.
 
 ## Current Phase
 
