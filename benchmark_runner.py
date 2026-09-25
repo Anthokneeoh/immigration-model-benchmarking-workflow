@@ -34,9 +34,14 @@ load_dotenv()
 
 MODELS = [
     {
-        "name": "Qwen3.8-27B-Paid",
-        "provider": "openrouter",
-        "model": "qwen/qwen3.8-27b",
+        "name": "Deepseek V3.2",
+        "provider": "novita",
+        "model": "deepseek/deepseek-v3.2",
+    },
+    {
+        "name": "Kimi K3",
+        "provider": "novita",
+        "model": "moonshotai/kimi-k3",
     },
     {
         "name": "Gemma-4-31B",
@@ -44,14 +49,34 @@ MODELS = [
         "model": "google/gemma-4-31b-it",
     },
     {
-        "name": "Mistral-Small-4",
+        "name": "NVIDIA: Nemotron 3 Super",
         "provider": "openrouter",
-        "model": "mistralai/mistral-small-2603",
+        "model": "nvidia/nemotron-3-super-120b-a12b",
     },
     {
         "name": "Qwen3.8-2.4T-A95B",
         "provider": "novita",
         "model": "qwen/qwen3.8-2.4t-a95b",
+    },
+    {
+        "name": "MiniMax M2.1",
+        "provider": "novita",
+        "model": "minimax/minimax-m2.1",
+    },
+    {
+        "name": "Zai GLM 5.1",
+        "provider": "novita",
+        "model": "zai-org/glm-5.1",
+    },
+    {
+        "name": "Moonshot K2.6",
+        "provider": "novita",
+        "model": "moonshotai/kimi-k2.6",
+    },
+    {
+        "name": "Xiaomi: MiMo-V2.6-Flash",
+        "provider": "openrouter",
+        "model": "xiaomi/mimo-v2.6-flash",
     },
 ]
 
