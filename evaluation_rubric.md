@@ -1,4 +1,4 @@
-# Immigify Model Benchmark Evaluation Rubric
+# Immigration Model Benchmark Evaluation Rubric
 
 ## Purpose
 
