@@ -1,8 +1,8 @@
-# Immigify Model Benchmark
+# Immigration Model Benchmark
 
 ## Overview
 
-This repository contains the Phase 1 benchmark for Immigify's Documentation Intelligence capability.
+This repository contains the Phase 1 benchmark for an Immigration Documentation Intelligence capability.
 
 The objective is to evaluate candidate language models for the **language and reasoning layer** of the Documentation Intelligence workflow before making decisions about model selection, adaptation, hosting, and production integration.
 
@@ -65,7 +65,7 @@ The following are outside the current Phase 1 benchmark:
 - Self-hosted model deployment
 - Production deployment
 
-These capabilities are intended for later phases of the Immigify AI strategy.
+These capabilities are intended for later phases of the Immigration AI strategy.
 
 ## Repository Contents
 
@@ -81,4 +81,4 @@ Generated benchmark results and local credentials are intentionally excluded fro
 
 Phase 1 is focused on establishing an evidence-based understanding of candidate model performance, failure modes, latency, cost proxies, and provider reliability for Documentation Intelligence.
 
-The benchmark results inform the next stage of model evaluation and the broader Immigify AI implementation roadmap.
+The benchmark results inform the next stage of model evaluation and the broader Immigration AI implementation roadmap.
