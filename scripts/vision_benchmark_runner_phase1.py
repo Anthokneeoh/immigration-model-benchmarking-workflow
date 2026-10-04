@@ -34,9 +34,13 @@ load_dotenv()
 # not every text slug on a provider necessarily serves the vision checkpoint.
 # ---------------------------------------------------------------------------
 MODELS = [
-    {"name": "Gemma-4-31B", "provider": "openrouter", "model": "google/gemma-4-31b-it"},            # VERIFY SLUG + vision support
-    {"name": "Qwen3.8-27B", "provider": "openrouter", "model": "qwen/qwen3.8-27b"},           # VERIFY SLUG + vision support
-    {"name": "Kimi-K2.6", "provider": "openrouter", "model": "moonshotai/kimi-k2.6"},         # VERIFY SLUG + vision support
+    {"name": "Gemma 4 31B", "provider": "openrouter", "model": "google/gemma-4-31b-it"},
+    {"name": "Moonshot K2.6", "provider": "novita", "model": "moonshotai/kimi-k2.6"},
+    {"name": "GLM 5.3 Flash", "provider": "novita", "model": "zai-org/glm-5.3-flash"},
+    {"name": "DeepSeek V4.1 Flash", "provider": "novita", "model": "deepseek/deepseek-v4.1-flash"},
+    {"name": "Qwen3.8-27B", "provider": "openrouter", "model": "qwen/qwen3.8-27b"},
+    {"name": "Gemma 4 26B A4B", "provider": "novita", "model": "google/gemma-4-26b-a4b-it"},
+    {"name": "Step 3.7 Flash", "provider": "openrouter", "model": "stepfun/step-3.7-flash"},
 ]
 
 CLIENTS = {

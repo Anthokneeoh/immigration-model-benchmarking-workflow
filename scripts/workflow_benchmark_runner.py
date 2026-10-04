@@ -24,6 +24,16 @@ MODELS = [
     {"name": "Zai GLM 5.1", "provider": "novita", "model": "zai-org/glm-5.1"},
     {"name": "Moonshot K2.6", "provider": "novita", "model": "moonshotai/kimi-k2.6"},
     {"name": "Xiaomi MiMo-V2.6-Flash", "provider": "openrouter", "model": "xiaomi/mimo-v2.6-flash"},
+    {"name": "Qwen3.6 27B", "provider": "novita", "model": "qwen/qwen3.6-27b"},
+    {"name": "Hy4 Preview", "provider": "novita", "model": "tencent/hy4-preview"},
+    {"name": "Deepseek V4.1 Flash", "provider": "novita", "model": "deepseek/deepseek-v4.1-flash"},
+    {"name": "Zai GLM 5.3 Flash", "provider": "novita", "model": "zai-org/glm-5.3-flash"},
+    {"name": "Macaron-V1-Venti", "provider": "novita", "model": "mindai/macaron-v1-venti"},
+    {"name": "Gemma-4-26B-A4B-IT", "provider": "novita", "model": "google/gemma-4-26b-a4b-it"},
+    {"name": "Meta Muse Spark 1.2", "provider": "openrouter", "model": "meta/muse-spark-1.2"},
+    {"name": "x-ai Grok 4.5", "provider": "openrouter", "model": "x-ai/grok-4.5"},
+    {"name": "Gemini 3.8 Flash", "provider": "openrouter", "model": "google/gemini-3.8-flash"},
+    {"name": "Minimax M3", "provider": "openrouter", "model": "minimax/minimax-m3"},
 ]
 
 VERIFIED_IDS = {

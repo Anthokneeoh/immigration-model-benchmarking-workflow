@@ -17,31 +17,29 @@ Return only JSON.
 """
 
 MODELS = [
-    {
-        "name": "Qwen3.8-27B-Free",
-        "provider": "openrouter",
-        "model": "qwen/qwen3.8-27b:free",
-    },
-    {
-        "name": "Qwen3.8-27B-Paid",
-        "provider": "openrouter",
-        "model": "qwen/qwen3.8-27b",
-    },
-    {
-        "name": "Gemma-4-31B",
-        "provider": "openrouter",
-        "model": "google/gemma-4-31b-it",
-    },
-    {
-        "name": "Mistral-Small-4",
-        "provider": "openrouter",
-        "model": "mistralai/mistral-small-2603",
-    },
-    {
-        "name": "Qwen3.8-2.4T-A95B",
-        "provider": "novita",
-        "model": "qwen/qwen3.8-2.4t-a95b",
-    },
+    # ----------------------------- NOVITA -----------------------------
+    {"name": "Deepseek V3.2", "provider": "novita", "model": "deepseek/deepseek-v3.2"},
+    {"name": "Kimi K3", "provider": "novita", "model": "moonshotai/kimi-k3"},
+    {"name": "Qwen3.8-2.4T-A95B", "provider": "novita", "model": "qwen/qwen3.8-2.4t-a95b"},
+    {"name": "MiniMax M2.1", "provider": "novita", "model": "minimax/minimax-m2.1"},
+    {"name": "Zai GLM 5.1", "provider": "novita", "model": "zai-org/glm-5.1"},
+    {"name": "Moonshot K2.6", "provider": "novita", "model": "moonshotai/kimi-k2.6"},
+    {"name": "Qwen3.6 27B", "provider": "novita", "model": "qwen/qwen3.6-27b"},
+    {"name": "Hy4 Preview", "provider": "novita", "model": "tencent/hy4-preview"},
+    {"name": "Deepseek V4.1 Flash", "provider": "novita", "model": "deepseek/deepseek-v4.1-flash"},
+    {"name": "Zai GLM 5.3 Flash", "provider": "novita", "model": "zai-org/glm-5.3-flash"},
+    {"name": "Macaron-V1-Venti", "provider": "novita", "model": "mindai/macaron-v1-venti"},
+    {"name": "Gemma-4-26B-A4B-IT", "provider": "novita", "model": "google/gemma-4-26b-a4b-it"},
+    # --------------------------- OPENROUTER ---------------------------
+    {"name": "Gemma-4-31B", "provider": "openrouter", "model": "google/gemma-4-31b-it"},
+    {"name": "NVIDIA Nemotron 3 Super", "provider": "openrouter", "model": "nvidia/nemotron-3-super-120b-a12b"},
+    {"name": "Xiaomi MiMo-V2.6-Flash", "provider": "openrouter", "model": "xiaomi/mimo-v2.6-flash"},
+    {"name": "Meta Muse Spark 1.2", "provider": "openrouter", "model": "meta/muse-spark-1.2"},
+    {"name": "x-ai Grok 4.5", "provider": "openrouter", "model": "x-ai/grok-4.5"},
+    {"name": "Gemini 3.8 Flash", "provider": "openrouter", "model": "google/gemini-3.8-flash"},
+    {"name": "Minimax M3", "provider": "openrouter", "model": "minimax/minimax-m3"},
+    {"name": "Qwen3.8-27B", "provider": "openrouter", "model": "qwen/qwen3.8-27b"},
+    {"name": "Step 3.7 Flash", "provider": "openrouter", "model": "stepfun/step-3.7-flash"},
 ]
 
 CLIENTS = {
