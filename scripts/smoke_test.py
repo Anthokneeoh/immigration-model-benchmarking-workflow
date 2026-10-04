@@ -30,6 +30,7 @@ MODELS = [
     {"name": "Zai GLM 5.3 Flash", "provider": "novita", "model": "zai-org/glm-5.3-flash"},
     {"name": "Macaron-V1-Venti", "provider": "novita", "model": "mindai/macaron-v1-venti"},
     {"name": "Gemma-4-26B-A4B-IT", "provider": "novita", "model": "google/gemma-4-26b-a4b-it"},
+    {"name": "DeepSeek OCR 2", "provider": "novita", "model": "deepseek/deepseek-ocr-2"},
     # --------------------------- OPENROUTER ---------------------------
     {"name": "Gemma-4-31B", "provider": "openrouter", "model": "google/gemma-4-31b-it"},
     {"name": "NVIDIA Nemotron 3 Super", "provider": "openrouter", "model": "nvidia/nemotron-3-super-120b-a12b"},

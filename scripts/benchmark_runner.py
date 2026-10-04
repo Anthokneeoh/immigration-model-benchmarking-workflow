@@ -128,6 +128,21 @@ MODELS = [
         "provider": "openrouter",
         "model": "minimax/minimax-m3",
     },
+    {
+        "name": "DeepSeek OCR 2",
+        "provider": "novita",
+        "model": "deepseek/deepseek-ocr-2",
+    },
+    {
+        "name": "Step 3.7 Flash",
+        "provider": "openrouter",
+        "model": "stepfun/step-3.7-flash",
+    },
+    {
+        "name": "Qwen3.8-27B",
+        "provider": "openrouter",
+        "model": "qwen/qwen3.8-27b",
+    },
 ]
 
 # ---------------------------------------------------------------------------

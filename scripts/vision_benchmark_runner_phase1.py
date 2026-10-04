@@ -41,6 +41,7 @@ MODELS = [
     {"name": "Qwen3.8-27B", "provider": "openrouter", "model": "qwen/qwen3.8-27b"},
     {"name": "Gemma 4 26B A4B", "provider": "novita", "model": "google/gemma-4-26b-a4b-it"},
     {"name": "Step 3.7 Flash", "provider": "openrouter", "model": "stepfun/step-3.7-flash"},
+    {"name": "DeepSeek OCR 2", "provider": "novita", "model": "deepseek/deepseek-ocr-2"},
 ]
 
 CLIENTS = {

@@ -34,6 +34,9 @@ MODELS = [
     {"name": "x-ai Grok 4.5", "provider": "openrouter", "model": "x-ai/grok-4.5"},
     {"name": "Gemini 3.8 Flash", "provider": "openrouter", "model": "google/gemini-3.8-flash"},
     {"name": "Minimax M3", "provider": "openrouter", "model": "minimax/minimax-m3"},
+    {"name": "DeepSeek OCR 2", "provider": "novita", "model": "deepseek/deepseek-ocr-2"},
+    {"name": "Step 3.7 Flash", "provider": "openrouter", "model": "stepfun/step-3.7-flash"},
+    {"name": "Qwen3.8-27B", "provider": "openrouter", "model": "qwen/qwen3.8-27b"},
 ]
 
 VERIFIED_IDS = {
