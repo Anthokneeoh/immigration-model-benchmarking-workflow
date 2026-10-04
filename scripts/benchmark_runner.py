@@ -196,7 +196,7 @@ REQUIRED_ENV = [
     "NOVITA_API_KEY",
 ]
 
-TEST_CASES_PATH = "datasets/test_cases.json"
+TEST_CASES_PATH = "datasets/verified_31_case_execution_benchmark.json"
 
 
 # ---------------------------------------------------------------------------
