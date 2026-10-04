@@ -6,7 +6,7 @@ Runs the test cases in test_cases.json against each candidate model
 latency, token counts, and raw output to a timestamped CSV.
 
 Usage:
-    python benchmark_runner.py
+    python scripts/benchmark_runner.py
 """
 
 import os
@@ -124,10 +124,10 @@ SYSTEM_PROMPT = (
 "code fences before or after the JSON."
 )
 
-TEST_CASES_PATH = "test_cases.json"
+TEST_CASES_PATH = "datasets/test_cases.json"
 
 RESULTS_PATH = (
-    f"results_{datetime.now().strftime('%Y%m%d_%H%M')}.csv"
+    f"results/results_{datetime.now().strftime('%Y%m%d_%H%M')}.csv"
 )
 
 
