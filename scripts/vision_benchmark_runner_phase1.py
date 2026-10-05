@@ -111,9 +111,6 @@ SUPPORTED_SOURCE_TYPES = {
 
 # ---------------------------------------------------------------------------
 # VISION MODEL PORTFOLIO
-#
-# DeepSeek OCR 2 remains intentionally included because this is a dedicated
-# multimodal/OCR experiment. It is not part of the general text benchmark.
 # ---------------------------------------------------------------------------
 
 MODELS = [
