@@ -64,20 +64,13 @@ load_dotenv()
 BENCHMARK_WORKFLOW = "documentation_intelligence"
 
 
-# Each model must use the exact model slug supported by its provider.
+# Each model uses the exact model slug supported by its provider.
 #
 # OpenRouter:
 #   https://openrouter.ai/models
 #
 # Novita:
 #   https://novita.ai/models
-#
-# NOTE:
-# Deepseek V3.2 has been moved from Novita to OpenRouter.
-#
-# DeepSeek OCR 2 has been intentionally excluded from this text benchmark
-# because it is being treated as a separate OCR/vision candidate rather than
-# a general Documentation Intelligence model.
 # ---------------------------------------------------------------------------
 
 MODELS = [
