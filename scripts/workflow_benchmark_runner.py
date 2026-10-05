@@ -138,8 +138,7 @@ MODELS = [
 ]
 
 
-# The verified Phase 1 working set.
-# Selection remains driven by the dataset's workflow field.
+
 VERIFIED_IDS = {
     "case_intake": {f"intake-{i:03d}" for i in range(1, 7)},
     "case_intelligence": {f"intel-{i:03d}" for i in range(1, 7)},
