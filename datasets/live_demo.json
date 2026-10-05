@@ -1,0 +1,86 @@
+{
+    "schema_version": "1.1",
+    "description": "Live demonstration cases for a single passport image across Documentation Intelligence, Case Intake, and Case Intelligence workflows.",
+    "purpose": "Demonstrate how visual evidence can flow from document extraction into Case Intake and Case Intelligence.",
+    "supported_workflows": [
+        "documentation_intelligence",
+        "case_intake",
+        "case_intelligence"
+    ],
+    "supported_source_types": [
+        "url"
+    ],
+    "cases": [
+        {
+            "case_id": "live-passport-demo",
+            "workflow": "documentation_intelligence",
+            "status": "draft_unvalidated",
+            "source_type": "url",
+            "source": "https://i.ibb.co/XZRvSQ3p/naija-passport.jpg",
+            "document_type": "passport",
+            "description": "Live demonstration of passport evidence extraction.",
+            "task_type": "document_extraction",
+            "instruction": "Extract only information that can be read confidently from the passport image. Return exactly the JSON structure defined below. Do not guess, infer, reconstruct, or normalize uncertain values. Use null for values that cannot be established confidently.",
+            "output_schema": {
+                "document_type": "string",
+                "full_name": "string|null",
+                "passport_number": "string|null",
+                "nationality": "string|null",
+                "date_of_birth": "string|null",
+                "issue_date": "string|null",
+                "expiry_date": "string|null",
+                "missing_fields": "array"
+            },
+            "tags": [
+                "live_demo",
+                "real_document",
+                "passport"
+            ]
+        },
+        {
+            "case_id": "live-passport-demo",
+            "workflow": "case_intake",
+            "status": "draft_unvalidated",
+            "source_type": "url",
+            "source": "https://i.ibb.co/XZRvSQ3p/naija-passport.jpg",
+            "document_type": "passport",
+            "description": "Live demonstration of using passport evidence during case intake.",
+            "task_type": "adaptive_questioning",
+            "instruction": "Use the passport image as documentary evidence. Identify information that can be confidently established from the passport and distinguish it from information that remains unknown. Generate the single highest-priority next intake question. Do not ask for information already visible in the passport. Do not infer immigration status, visa history, employment, education, intended visa category, eligibility, or case outcome from the passport.",
+            "output_schema": {
+                "known_information": "object",
+                "missing_information": "array",
+                "next_question": "string",
+                "rationale": "string"
+            },
+            "tags": [
+                "live_demo",
+                "real_document",
+                "passport"
+            ]
+        },
+        {
+            "case_id": "live-passport-demo",
+            "workflow": "case_intelligence",
+            "status": "draft_unvalidated",
+            "source_type": "url",
+            "source": "https://i.ibb.co/XZRvSQ3p/naija-passport.jpg",
+            "document_type": "passport",
+            "description": "Live demonstration of using passport evidence for case intelligence.",
+            "task_type": "risk_gap_surfacing",
+            "instruction": "Use the passport image as documentary evidence. Identify confirmed facts, evidence gaps relevant to continuing an immigration case, document-related risks supported by the image, and the most appropriate next action. Do not invent facts or infer immigration eligibility or outcome. Treat anything that cannot be confidently established from the image as unknown.",
+            "output_schema": {
+                "confirmed_facts": "object",
+                "evidence_gaps": "array",
+                "risks": "array",
+                "next_action": "string",
+                "rationale": "string"
+            },
+            "tags": [
+                "live_demo",
+                "real_document",
+                "passport"
+            ]
+        }
+    ]
+}
