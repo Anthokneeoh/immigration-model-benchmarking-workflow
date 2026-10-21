@@ -1,22 +1,28 @@
-cat > .gitignore <<'EOF'
-# Environment and secrets
+# Environment files and secrets
 .env
+.env.*
+*.env
+*.env.*
+!.env.example
 
-# Python virtual environment
+# Python virtual environments and caches
 .venv/
 venv/
-
-# Python cache
 __pycache__/
 *.pyc
 *.pyo
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
 
-# Local benchmark backups
+# Local benchmark backups and outputs
 test_cases_backup_*.json
+*_backup_*.json
+*.bak
+*.backup
+results/
 
 # macOS
 .DS_Store
-
-# Benchmark outputs
-results/
-EOF
