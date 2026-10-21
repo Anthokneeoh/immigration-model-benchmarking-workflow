@@ -1,6 +1,6 @@
-# Immigration Agentic Workflow Benchmark
+# Immigration AI Evaluation Workbench
 
-This repository evaluates model quality and operational reliability across three immigration-related workflows: **Documentation Intelligence**, **Case Intake**, and **Case Intelligence**. It is a research and stakeholder-evaluation prototype, not legal advice or an autonomous decision system. Use synthetic or properly anonymized inputs and require qualified human review.
+This repository contains a standalone demonstration and reference implementation for evaluating model quality and operational reliability across three immigration-related workflows: **Documentation Intelligence**, **Case Intake**, and **Case Intelligence**. It is an independent evaluation workbench, not legal advice, and not an autonomous decision system. Use synthetic or properly anonymized inputs and require qualified human review.
 
 ## Repository map
 
@@ -11,10 +11,12 @@ This repository evaluates model quality and operational reliability across three
 | `sample_documents/` | Local sample images for vision experiments |
 | `results/` | Locally generated CSV benchmark outputs |
 | `evaluation_backend/` | Separate FastAPI evaluation workbench, prompts, reference registry, migration, and tests |
+| `frontend/` | Nuxt 3/Vue 3 stakeholder demonstration and server-side API proxy |
+| `docs/engineering/` | Architecture, execution lifecycle, and ML engineer onboarding guide |
 | `requirements.txt` | Dependencies for the existing benchmark scripts |
 | `evaluation_backend/requirements.txt` | Dependencies for the independently runnable backend |
 
-The two requirement files have different owners and should be installed separately. For the canonical backend setup, authentication, persistence, migration warning, and frontend guidance, see the [Evaluation Workbench Backend guide](evaluation_backend/README.md).
+The benchmark-script and backend requirement files have different owners and should be installed separately. For system boundaries and local run instructions, see the [architecture guide](docs/engineering/workbench-architecture.md), [frontend README](frontend/README.md), and [backend guide](evaluation_backend/README.md). The workbench intentionally has no login: anyone with the internal demonstration URL can use it. Do not reuse this access model or demo credentials in production.
 
 ## Run the existing benchmark scripts
 

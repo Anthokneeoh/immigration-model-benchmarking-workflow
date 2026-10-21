@@ -241,13 +241,16 @@ class PostgresRepository:
                 if rls != {"ai_eval_executions": True, "ai_eval_feedback": True}:
                     return False
 
+                cur.execute("""SELECT r.rolname FROM pg_roles r WHERE pg_has_role(current_user, r.oid, 'MEMBER')""")
+                current_roles = {row["rolname"] for row in cur.fetchall()} | {"public"}
+
                 cur.execute("""SELECT tablename, roles, cmd, qual, with_check FROM pg_policies
                     WHERE schemaname='public' AND tablename IN ('ai_eval_executions','ai_eval_feedback')""")
                 policies = cur.fetchall()
                 for table in ("ai_eval_executions", "ai_eval_feedback"):
                     for command, predicate in (("SELECT", "qual"), ("INSERT", "with_check")):
                         if not any(policy["tablename"] == table and policy["cmd"] == command
-                            and "immigify_eval_runtime" in policy["roles"] and policy[predicate] == "true"
+                            and any(role in current_roles for role in policy["roles"]) and policy[predicate] == "true"
                             for policy in policies):
                             return False
                 if any(set(policy["roles"]) & {"anon", "authenticated"} for policy in policies):

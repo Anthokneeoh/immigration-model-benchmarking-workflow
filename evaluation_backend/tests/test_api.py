@@ -224,7 +224,7 @@ def test_migration_isolated_namespace_and_dependency_config():
     assert "CREATE TABLE public.ai_eval_executions" in sql
     assert "CREATE TABLE public.ai_eval_feedback" in sql
     assert "REFERENCES public.ai_eval_executions(id)" in sql
-    assert "GRANT SELECT, INSERT ON TABLE public.ai_eval_feedback TO immigify_eval_runtime" in sql
+    assert "GRANT SELECT, INSERT ON TABLE public.ai_eval_feedback TO ai_eval_runtime" in sql
     assert "CREATE SCHEMA" not in sql and "DROP TABLE" not in sql
     assert "categories <@ ARRAY['accuracy','groundedness','uncertainty','completeness','usefulness','safety','other']::text[]" in sql
     assert "ENABLE ROW LEVEL SECURITY" in sql
@@ -232,10 +232,10 @@ def test_migration_isolated_namespace_and_dependency_config():
     assert "CREATE POLICY ai_eval_executions_runtime_insert" in sql
     assert "CREATE POLICY ai_eval_feedback_runtime_select" in sql
     assert "CREATE POLICY ai_eval_feedback_runtime_insert" in sql
-    assert "TO immigify_eval_runtime" in sql
+    assert "TO ai_eval_runtime" in sql
     assert "TO anon" not in sql and "TO authenticated" not in sql and "TO service_role" not in sql
-    assert "GRANT immigify_eval_runtime TO immigify_eval_app" not in sql
-    assert "ALTER ROLE immigify_eval_app" not in sql
+    assert "GRANT ai_eval_runtime TO ai_eval_app" not in sql
+    assert "ALTER ROLE ai_eval_app" not in sql
 
 
 def test_unconfigured_persistence_blocks_before_provider_call(test_context, auth_headers):

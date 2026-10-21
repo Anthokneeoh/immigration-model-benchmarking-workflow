@@ -49,7 +49,7 @@ def catalog_constraints():
 
 
 EXPECTED_POLICIES = [
-    {"tablename":table, "roles":["immigify_eval_runtime"], "cmd":command,
+    {"tablename":table, "roles":["ai_eval_runtime"], "cmd":command,
      "qual":"true" if command == "SELECT" else None,
      "with_check":"true" if command == "INSERT" else None}
     for table in ("ai_eval_executions", "ai_eval_feedback") for command in ("SELECT", "INSERT")
@@ -82,6 +82,8 @@ class FakeCursor:
             self.result = self.state.get("rls", [
                 {"relname":"ai_eval_executions", "relrowsecurity":True},
                 {"relname":"ai_eval_feedback", "relrowsecurity":True}])
+        elif "pg_has_role" in query:
+            self.result = self.state.get("current_roles", [{"rolname": "ai_eval_runtime"}])
         elif "FROM pg_policies" in query:
             self.result = self.state.get("policies", EXPECTED_POLICIES)
         elif normalized.startswith("SELECT id FROM public.ai_eval_executions"):
@@ -262,6 +264,14 @@ async def test_constraint_or_rls_policy_mismatch_fails_readiness(monkeypatch):
     repo, state = repository(monkeypatch)
     state["restricted_role_grants"] = [{"rolname":"anon", "executions_select":True, "executions_insert":False,
         "feedback_select":False, "feedback_insert":False}]
+    assert await repo.check_database_readiness() is False
+
+    repo, state = repository(monkeypatch)
+    state["current_roles"] = [{"rolname":"unrelated_role"}]
+    assert await repo.check_database_readiness() is False
+
+    repo, state = repository(monkeypatch)
+    state["policies"] = [dict(p, roles=["anon"]) for p in EXPECTED_POLICIES]
     assert await repo.check_database_readiness() is False
 
 
