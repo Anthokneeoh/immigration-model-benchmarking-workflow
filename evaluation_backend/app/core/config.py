@@ -11,7 +11,7 @@ class Settings(BaseSettings):
     # Absolute path keeps backend config independent of the process working directory.
     # Pydantic settings gives process environment variables precedence over dotenv values.
     model_config = SettingsConfigDict(env_file=BACKEND_ENV_FILE, extra="ignore", hide_input_in_errors=True)
-    app_name: str = "Immigify Evaluation Workbench API"
+    app_name: str = "Immigration AI Evaluation Workbench API"
     environment: str = "development"
     api_token: str | None = None
     cors_origins: str = "http://localhost:3000,http://localhost:5173"

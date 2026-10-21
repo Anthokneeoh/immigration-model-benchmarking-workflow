@@ -1,4 +1,4 @@
-# Immigify Evaluation Workbench Backend
+# Immigration AI Evaluation Workbench Backend
 
 Canonical operating guide for the separately runnable FastAPI service in this directory. The root [README](../README.md) covers the existing benchmark repository and its scripts. This service supports controlled evaluation only; outputs are experimental, require human review, and are not legal advice or immigration decisions.
 
@@ -34,7 +34,7 @@ Base path: `/api/v1`.
 
 The protected contract is `Authorization: Bearer <API_TOKEN>`. Swagger UI at `/docs` exposes an **Authorize** control. Paste only the token value there; Swagger adds the `Bearer` prefix. Missing, malformed, and incorrect credentials all return the same 401 response.
 
-`API_TOKEN` is a shared credential for this restricted prototype, not an acceptable browser-shipped production credential. Never put it, provider keys, or database credentials in frontend/browser environment variables. A future stakeholder UI must use an authenticated backend-for-frontend or another approved protected server/gateway path. Swagger should be used locally or in a suitably restricted environment.
+`API_TOKEN` is a shared credential for this restricted prototype, not an acceptable browser-shipped production credential. The standalone internal demonstration intentionally has no login or stakeholder accounts: anyone with its URL can use the workbench. Nuxt server routes inject `API_TOKEN` privately and proxy only required operations; never put it, provider keys, or database credentials in browser variables, browser storage, or `NUXT_PUBLIC_*`. The Nuxt edge applies process-local rate limits, bounded body sizes, request timeouts, non-cacheable responses, and security headers. Keep the demo isolated from production data and credentials. This access model is scoped to the demonstration and is not a production recommendation. Swagger should be used locally or in a suitably restricted environment.
 
 ### Execution and feedback semantics
 
@@ -90,7 +90,7 @@ Or from `evaluation_backend/`:
 ../.venv/bin/uvicorn app.main:app --host 127.0.0.1 --port 8000
 ```
 
-The database connection is direct PostgreSQL through `psycopg` using `DATABASE_URL` (with SSL), not the Supabase REST/Data API or `SUPABASE_URL`. The configured login is the restricted `immigify_eval_app` role using the session pooler; it inherits permissions through membership in the NOLOGIN `immigify_eval_runtime` group. That group receives only `USAGE` on `public` and `SELECT`/`INSERT` on the two evaluation tables. The service does not need a Supabase service-role key.
+The database connection is direct PostgreSQL through `psycopg` using `DATABASE_URL` (with SSL), not the Supabase REST/Data API or `SUPABASE_URL`. The configured login is the restricted `ai_eval_app` role using the session pooler; it inherits permissions through membership in the NOLOGIN `ai_eval_runtime` group. That group receives only `USAGE` on `public` and `SELECT`/`INSERT` on the two evaluation tables. The service does not need a Supabase service-role key.
 
 ### Existing project and fresh-install migration
 

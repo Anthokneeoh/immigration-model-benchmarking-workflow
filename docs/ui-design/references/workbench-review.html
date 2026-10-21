@@ -1,0 +1,303 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Immigration AI — proposed evaluation workbench compositions</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #1d303f;
+      --ink-soft: #465967;
+      --muted: #53616a;
+      --line: #d9e0dd;
+      --paper: #ffffff;
+      --surface: #ffffff;
+      --canvas: #f5f7f6;
+      --nav: #1d303f;
+      --nav-muted: #bec9ca;
+      --nav-current: #344858;
+      --nav-rule: #445763;
+      --accent: #8d493e;
+      --accent-soft: #f3e6e1;
+      --olive: #526d5e;
+      --olive-soft: #e6eee8;
+      --gold: #76591f;
+      --gold-soft: #f4eedc;
+      --bad: #963d39;
+      --bad-soft: #f8e9e6;
+      --focus: #bd7b43;
+      --brand-mark: #f0d1ae;
+      --shadow-subtle: 0 1px 2px rgb(29 48 63 / 4%);
+      --shadow-screen: 0 14px 35px rgb(38 55 67 / 7%);
+      --sans: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      --serif: Georgia, "Times New Roman", serif;
+      font-family: var(--sans);
+      color: var(--ink);
+      background: var(--canvas);
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; min-width: 320px; }
+    button, input, textarea { font: inherit; }
+    button { cursor: pointer; }
+    :focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
+    .review-head { max-width: 1440px; margin: 0 auto; padding: 26px 32px 20px; display: flex; align-items: end; justify-content: space-between; gap: 24px; }
+    .review-head h1 { font: 500 30px/1.1 var(--serif); margin: 0 0 7px; letter-spacing: -.025em; }
+    .review-head p { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.5; }
+    .review-note { max-width: 340px; padding-left: 14px; border-left: 2px solid var(--accent); color: var(--ink-soft); font-size: 12px; line-height: 1.5; }
+    .controls { max-width: 1440px; margin: 0 auto; padding: 0 32px 16px; display: flex; justify-content: space-between; align-items: center; gap: 18px; }
+    .tab-list, .size-list { display: flex; align-items: center; gap: 5px; }
+    .tabs-label { color: var(--muted); font-size: 12px; text-transform: none; letter-spacing: .08em; margin-right: 7px; }
+    .tab, .size { border: 1px solid transparent; background: transparent; color: var(--ink-soft); border-radius: 4px; min-height: 38px; padding: 0 12px; font-size: 13px; }
+    .tab[aria-selected="true"], .size[aria-pressed="true"] { color: var(--ink); background: var(--surface); border-color: var(--line); box-shadow: var(--shadow-subtle); }
+    .size { min-width: 70px; }
+    .size-list { border: 1px solid var(--line); border-radius: 8px; padding: 3px; background: var(--canvas); }
+    .stage { max-width: 1440px; margin: 0 auto; padding: 0 0 38px; }
+    .stage-meta { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; color: var(--muted); font-size: 12px; }
+    .stage-meta strong { color: var(--ink-soft); font-weight: 600; }
+    .device { width: 100%; margin: 0 auto; container: mock / inline-size; transition: width .22s ease; }
+    .device[data-size="mobile"] { width: min(100%, 390px); }
+    .device[data-size="tablet"] { width: min(100%, 768px); }
+    .device[data-size="desktop"] { width: 100%; }
+    .screen { display: none; min-height: 800px; overflow: hidden; background: var(--paper); border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow-screen); }
+    .screen.active { display: grid; grid-template-columns: 218px minmax(0,1fr); }
+    .sidebar { min-height: 100%; padding: 24px 16px 20px; background: var(--nav); color: var(--paper); display: flex; flex-direction: column; }
+    .brand { display: flex; align-items: center; gap: 10px; padding: 0 8px 28px; color: var(--paper); font-size: 16px; font-weight: 650; letter-spacing: -.02em; }
+    .brand-mark { display: grid; place-items: center; width: 27px; height: 27px; border: 1px solid var(--brand-mark); background: var(--brand-mark); color: var(--ink); border-radius: 50%; font: 600 13px var(--serif); }
+    .nav-caption { padding: 0 9px 8px; color: var(--nav-muted); font-size: 12px; letter-spacing: .11em; text-transform: none; }
+    .nav { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+    .nav li { display: flex; align-items: center; gap: 10px; min-height: 38px; padding: 0 10px; border-radius: 4px; color: var(--nav-muted); font-size: 12px; }
+    .nav li.current { background: var(--nav-current); color: var(--paper); padding-top: 3px; padding-bottom: 3px; }
+    .step-n { display: inline-grid; place-items: center; width: 20px; height: 20px; flex: 0 0 20px; border: 1px solid var(--nav-muted); border-radius: 50%; font-size: 12px; }
+    .nav li.current .step-n { border-color: var(--brand-mark); color: var(--brand-mark); }
+    .sidebar-foot { margin-top: auto; padding: 17px 9px 0; border-top: 1px solid var(--nav-rule); color: var(--nav-muted); font-size: 12px; line-height: 1.5; }
+    .workspace { min-width: 0; padding: 26px 32px 24px; }
+    .topline { display: flex; justify-content: space-between; align-items: center; gap: 20px; margin-bottom: 22px; color: var(--muted); font-size: 12px; }
+    .crumb { display: flex; align-items: center; gap: 8px; }
+    .crumb span:last-child { color: var(--ink); font-weight: 600; }
+    .user { display: flex; align-items: center; gap: 8px; }
+    .avatar { width: 27px; height: 27px; border-radius: 50%; display: grid; place-items: center; background: var(--accent-soft); color: var(--ink); font-size: 12px; font-weight: 700; }
+        h2 { margin: 0; color: var(--ink); font: 500 30px/1.15 var(--serif); letter-spacing: -.025em; }
+    .intro { max-width: 620px; margin: 8px 0 0; color: var(--ink-soft); font-size: 13px; line-height: 1.55; }
+    .heading-row { display: flex; justify-content: space-between; align-items: end; gap: 24px; margin-bottom: 23px; }
+    .progress { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; margin: 0 0 23px; }
+    .progress span { height: 3px; background: var(--line); }
+    .progress span.done { background: var(--olive); }
+    .content-grid { display: grid; grid-template-columns: minmax(0,1fr) 245px; gap: 26px; align-items: start; }
+    .content-main { min-width: 0; }
+    .section-label { margin: 0 0 10px; color: var(--ink-soft); font-size: 12px; font-weight: 650; letter-spacing: .045em; }
+    .choice-list { display: grid; border-top: 1px solid var(--line); }
+    .choice { min-width: 0; display: grid; grid-template-columns: 22px minmax(0,1fr) auto; align-items: center; gap: 13px; min-height: 82px; padding: 13px 12px; border-bottom: 1px solid var(--line); background: transparent; }
+    .choice.selected { background: var(--accent-soft); box-shadow: inset 2px 0 var(--accent); }
+    .radio { width: 17px; height: 17px; border: 1.5px solid var(--muted); border-radius: 50%; display: grid; place-items: center; }
+    .selected .radio { border-color: var(--accent); }
+    .selected .radio:after { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
+    .choice-title { margin: 0 0 4px; font-size: 14px; font-weight: 650; line-height: 1.25; }
+    .choice-copy { margin: 0; color: var(--ink-soft); font-size: 12px; line-height: 1.45; }
+    .choice-meta { white-space: nowrap; color: var(--muted); font-size: 12px; }
+    .detail-panel { padding: 17px; background: var(--canvas); border-top: 2px solid var(--accent); }
+    .detail-panel h3 { margin: 0 0 10px; font: 500 18px/1.25 var(--serif); }
+    .detail-panel p { margin: 0 0 12px; color: var(--ink-soft); font-size: 12px; line-height: 1.55; }
+    .detail-list { margin: 0; padding: 0; list-style: none; display: grid; gap: 8px; }
+    .detail-list li { display: grid; grid-template-columns: 67px minmax(0,1fr); gap: 8px; color: var(--ink-soft); font-size: 12px; line-height: 1.4; }
+    .detail-list b { color: var(--ink-soft); font-weight: 650; }
+    .footer-actions { display: flex; justify-content: space-between; align-items: center; gap: 14px; margin-top: 24px; padding-top: 17px; border-top: 1px solid var(--line); }
+    .text-link { color: var(--success); text-decoration: underline; text-underline-offset: 3px; font-size: 12px; }
+    .button { min-height: 42px; padding: 0 17px; display: inline-flex; align-items: center; justify-content: center; gap: 9px; border: 1px solid var(--accent); border-radius: 4px; background: var(--accent); color: white; font-size: 12px; font-weight: 650; }
+    .button.secondary { color: var(--ink); background: var(--surface); border-color: var(--line); }
+    .button[disabled] { opacity: .5; cursor: not-allowed; }
+    .pill { display: inline-flex; align-items: center; gap: 6px; padding: 5px 8px; border-radius: 4px; background: var(--olive-soft); color: var(--success); font-size: 12px; font-weight: 650; }
+    .pill:before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+    .pill.warm { background: var(--gold-soft); color: var(--warning); }
+    .pill.failed { background: var(--bad-soft); color: var(--danger); }
+    .model-table { width: 100%; border-collapse: collapse; border-top: 1px solid var(--line); font-size: 12px; }
+    .model-table th { padding: 10px 9px; color: var(--muted); font-size: 12px; text-align: left; font-weight: 650; border-bottom: 1px solid var(--line); }
+    .model-table td { padding: 12px 9px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+    .model-table tr.chosen { background: var(--accent-soft); }
+    .check { width: 16px; height: 16px; accent-color: var(--olive); vertical-align: middle; }
+    .model-name { display: block; font-weight: 650; color: var(--ink); }
+    .provider { color: var(--muted); }
+    .compare-hint { margin: 15px 0 0; padding: 12px 13px; background: var(--canvas); color: var(--muted); font-size: 12px; line-height: 1.5; }
+    .empty-scenarios { display: flex; align-items: start; gap: 13px; padding: 13px 14px; margin-bottom: 15px; border: 1px solid var(--warning-soft); background: var(--warning-soft); color: var(--warning); }
+    .empty-icon { font: 500 20px/1 var(--serif); }
+    .empty-scenarios strong { display: block; margin-bottom: 3px; font-size: 12px; }
+    .empty-scenarios p { margin: 0; font-size: 12px; line-height: 1.5; }
+    .privacy { margin: 0 0 14px; padding: 12px 13px; border-left: 2px solid var(--success); background: var(--success-soft); color: var(--success); font-size: 12px; line-height: 1.5; }
+    .field-label { display: flex; justify-content: space-between; gap: 12px; margin-bottom: 7px; font-size: 12px; font-weight: 650; }
+    .field-label small { color: var(--muted); font-size: 12px; font-weight: 400; }
+    textarea { width: 100%; resize: vertical; min-height: 230px; padding: 13px; border: 1px solid var(--line); border-radius: 4px; background: var(--paper); color: var(--ink); line-height: 1.55; font-size: 12px; }
+    .field-help { margin: 7px 0 0; color: var(--muted); font-size: 12px; line-height: 1.5; }
+    .run-summary { padding: 16px; background: var(--canvas); }
+    .run-summary h3 { margin: 0 0 12px; font: 500 17px var(--serif); }
+    .summary-row { display: flex; justify-content: space-between; gap: 8px; padding: 8px 0; border-top: 1px solid var(--line); color: var(--ink-soft); font-size: 12px; }
+    .summary-row strong { color: var(--ink); font-weight: 650; text-align: right; }
+    .result-top { display: flex; justify-content: space-between; align-items: start; gap: 14px; padding-bottom: 17px; border-bottom: 1px solid var(--line); }
+    .result-model { margin: 6px 0 0; color: var(--ink-soft); font-size: 12px; }
+    .mock-label { display: inline-block; padding: 4px 7px; background: var(--gold-soft); color: var(--warning); font-size: 12px; font-weight: 700; letter-spacing: .04em; text-transform: none; }
+    .metrics { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); margin: 15px 0 20px; border-bottom: 1px solid var(--line); }
+    .metric { padding: 0 12px 12px; border-right: 1px solid var(--line); }
+    .metric:first-child { padding-left: 0; }
+    .metric:last-child { border: 0; }
+    .metric span { display: block; margin-bottom: 5px; color: var(--muted); font-size: 12px; text-transform: none; letter-spacing: .06em; }
+    .metric strong { display: block; color: var(--ink); font-size: 12px; font-weight: 650; }
+    .execution-details { margin: 0 0 18px; padding: 0 0 12px; border-bottom: 1px solid var(--line); }
+    .execution-details summary { cursor: pointer; color: var(--ink-soft); font-size: 12px; }
+    .execution-details p { margin: 8px 0 0; color: var(--muted); font-size: 12px; line-height: 1.5; }
+    .result-columns { display: grid; grid-template-columns: minmax(0,1.15fr) minmax(0,.85fr); gap: 17px; }
+    .result-section { min-width: 0; padding: 0 0 13px; border-bottom: 1px solid var(--line); margin-bottom: 13px; }
+    .result-section h3 { margin: 0 0 8px; font: 500 16px/1.25 var(--serif); }
+    .result-section p { margin: 0; color: var(--ink-soft); font-size: 12px; line-height: 1.55; }
+    .evidence-row { display: flex; justify-content: space-between; gap: 12px; margin-top: 8px; color: var(--ink-soft); font-size: 12px; line-height: 1.45; }
+    .evidence-row .kind { color: var(--success); white-space: nowrap; }
+    .comparison { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; margin-top: 18px; }
+    .comparison-head { grid-column: 1/-1; display: flex; justify-content: space-between; align-items: center; }
+    .comparison-head h3 { margin: 0; font: 500 17px var(--serif); }
+    .run-card { padding: 13px; background: var(--canvas); border-top: 2px solid var(--success); }
+    .run-card.fail { border-color: var(--bad); }
+    .run-card header { display: flex; justify-content: space-between; gap: 8px; margin-bottom: 9px; font-size: 12px; font-weight: 650; }
+    .run-card p { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.5; }
+    .feedback-grid { display: grid; grid-template-columns: minmax(0,1fr) 230px; gap: 25px; align-items: start; }
+    .rating { display: flex; gap: 8px; margin: 8px 0 21px; }
+    .rating button { width: 40px; height: 40px; border: 1px solid var(--line); border-radius: 4px; background: var(--paper); color: var(--ink-soft); font-size: 13px; }
+    .rating button.chosen { background: var(--warning-soft); border-color: var(--warning); color: var(--warning); }
+    .category-list { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px 12px; margin: 8px 0 19px; }
+    .category { display: flex; align-items: center; gap: 7px; color: var(--ink-soft); font-size: 12px; }
+    .comment { min-height: 110px; }
+    .feedback-receipt { padding: 16px; border-top: 2px solid var(--olive); background: var(--success-soft); }
+    .feedback-receipt strong { display: block; margin-bottom: 8px; font: 500 17px var(--serif); }
+    .feedback-receipt p { margin: 0; color: var(--success); font-size: 12px; line-height: 1.55; }
+    .bottom-bar { display: none; }
+    .mobile-brand, .mobile-title { display: none; }
+    .note-inline { color: var(--muted); font-size: 12px; }
+    @container mock (max-width: 1000px) {
+      .review-head, .controls, .stage { padding-left: 20px; padding-right: 20px; }
+      .screen.active { grid-template-columns: 66px minmax(0,1fr); }
+      .sidebar { padding: 18px 8px; align-items: center; }
+      .brand { padding: 0 0 23px; }
+      .brand-name, .nav-caption, .nav-text, .sidebar-foot { display: none; }
+      .nav li { width: 40px; height: 40px; justify-content: center; padding: 4px; }
+      .workspace { padding: 23px 24px; }
+      .content-grid { grid-template-columns: minmax(0,1fr) 215px; gap: 18px; }
+    }
+    @container mock (max-width: 600px) {
+      .review-head { display: block; padding: 19px 17px 12px; }
+      .review-head h1 { font-size: 24px; }
+      .review-note { max-width: none; margin-top: 12px; }
+      .controls { display: block; padding: 0 17px 12px; }
+      .tab-list { overflow-x: auto; padding-bottom: 7px; scrollbar-width: thin; }
+      .tab { flex: 0 0 auto; min-height: 35px; padding: 0 9px; font-size: 12px; }
+      .tabs-label { display: none; }
+      .size-list { width: max-content; margin: 0 0 0 auto; }
+      .size { min-height: 31px; min-width: 60px; font-size: 12px; }
+      .stage { padding: 0 12px 24px; }
+      .stage-meta { padding: 0 4px; font-size: 12px; }
+      .screen { min-height: 790px; border-radius: 8px; }
+      .screen.active { display: block; }
+      .sidebar { display: none; }
+      .workspace { padding: 17px 17px 76px; }
+      .topline { margin-bottom: 18px; }
+      .crumb { font-size: 12px; }
+      .user > span { display: none; }
+      .avatar { width: 25px; height: 25px; }
+      .mobile-brand { display: flex; align-items: center; gap: 7px; color: var(--paper); font-size: 13px; font-weight: 650; }
+      .mobile-brand .brand-mark { width: 23px; height: 23px; font-size: 12px; }
+      .topline { background: var(--nav); margin: -17px -17px 19px; padding: 12px 16px; color: var(--nav-muted); }
+      .crumb span:last-child { color: var(--paper); }
+      .heading-row { display: block; margin-bottom: 17px; }
+      h2 { font-size: 24px; }
+      .intro { font-size: 12px; }
+      .progress { margin-bottom: 18px; }
+      .content-grid, .result-columns, .feedback-grid { grid-template-columns: minmax(0,1fr); gap: 18px; }
+      .detail-panel { padding: 14px; }
+      .choice { min-height: 91px; grid-template-columns: 20px minmax(0,1fr); gap: 10px; padding: 12px 8px; }
+      .choice-meta { grid-column: 2; margin-top: -5px; }
+      .choice-copy { font-size: 12px; }
+      .choice-title { font-size: 13px; }
+      .model-table { font-size: 12px; }
+      .model-table th { font-size: 12px; padding: 9px 5px; }
+      .model-table td { padding: 12px 5px; }
+      textarea { min-height: 240px; font-size: 12px; }
+      .metrics { grid-template-columns: repeat(2,minmax(0,1fr)); row-gap: 12px; }
+      .metric:nth-child(2) { border: 0; }
+      .metric:nth-child(3) { padding-left: 0; }
+      .result-top { display: block; }
+      .result-top .mock-label { margin-top: 10px; }
+      .comparison { grid-template-columns: minmax(0,1fr); }
+      .comparison-head { grid-column: auto; }
+      .category-list { grid-template-columns: minmax(0,1fr); }
+      .footer-actions { margin-top: 18px; }
+      .footer-actions .button { display: none; }
+      .bottom-bar { position: sticky; z-index: 3; display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 12px 15px; margin: 0 -17px -76px; border-top: 1px solid var(--line); background: var(--paper); }
+      .bottom-bar .button { min-height: 41px; }
+      .bottom-bar .text-link { font-size: 12px; }
+    }
+    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; } }
+  </style>
+</head>
+<body>
+  <header class="review-head">
+    <div>
+      <h1>Immigration AI Evaluation Workbench — design review</h1>
+      <p>Proposed screen compositions · familiar task UI with editorial evidence details</p>
+    </div>
+    <div class="review-note"><strong>Proposal only.</strong> No genuine product screenshots were available. Text and result states marked “Illustrative” are not benchmark output. No backend calls are made from this review file.</div>
+  </header>
+  <div class="controls">
+    <div class="tab-list" role="tablist" aria-label="Proposed screen">
+      <span class="tabs-label">Screen</span>
+      <button class="tab" role="tab" aria-selected="true" data-screen="workflow">Workflow</button>
+      <button class="tab" role="tab" aria-selected="false" data-screen="models">Models</button>
+      <button class="tab" role="tab" aria-selected="false" data-screen="scenario">Scenario</button>
+      <button class="tab" role="tab" aria-selected="false" data-screen="results">Results</button>
+      <button class="tab" role="tab" aria-selected="false" data-screen="feedback">Feedback</button>
+    </div>
+    <div class="size-list" aria-label="Preview width">
+      <button class="size" aria-pressed="true" data-size="mobile">Mobile</button>
+      <button class="size" aria-pressed="false" data-size="tablet">Tablet</button>
+      <button class="size" aria-pressed="false" data-size="desktop">Desktop</button>
+    </div>
+  </div>
+  <main class="stage">
+    <div class="stage-meta"><span><strong id="active-screen-label">01 · Workflow selection</strong> <span id="active-size-label">— mobile · 390 px</span></span><span>Proposed design · static content</span></div>
+    <div class="device" data-size="mobile">
+      <section class="screen active" data-view="workflow" aria-label="Workflow selection composition">
+        <aside class="sidebar"><div class="brand"><span class="brand-mark">I</span><span class="brand-name">Immigration AI</span></div><div class="nav-caption">Evaluation</div><ol class="nav"><li class="current"><span class="step-n">1</span><span class="nav-text">Workflow</span></li><li><span class="step-n">2</span><span class="nav-text">Models</span></li><li><span class="step-n">3</span><span class="nav-text">Scenario</span></li><li><span class="step-n">4</span><span class="nav-text">Results</span></li><li><span class="step-n">5</span><span class="nav-text">Feedback</span></li></ol><div class="sidebar-foot">Controlled evaluation<br>Human review required</div></aside>
+        <div class="workspace"><div class="topline"><div class="mobile-brand"><span class="brand-mark">I</span>Immigration AI</div><div class="crumb"><span>New evaluation</span><span>›</span><span>Workflow</span></div><div class="user"><span>Evaluator</span><span class="avatar">EV</span></div></div><div class="heading-row"><div><h2>Choose a workflow</h2><p class="intro">Start with the task you want to evaluate. You can compare model runs after choosing the case.</p></div></div><div class="progress" aria-hidden="true"><span class="done"></span><span></span><span></span><span></span><span></span></div><div class="content-grid"><div class="content-main"><p class="section-label">Three workflows · prompt versions supplied by the service</p><div class="choice-list"><div class="choice selected"><span class="radio"></span><div><p class="choice-title">Documentation Intelligence</p><p class="choice-copy">Document understanding and evidence extraction.</p></div><span class="choice-meta">v2</span></div><div class="choice"><span class="radio"></span><div><p class="choice-title">Case Intake</p><p class="choice-copy">Grounded intake and focused follow-up questions.</p></div><span class="choice-meta">v2</span></div><div class="choice"><span class="radio"></span><div><p class="choice-title">Case Intelligence</p><p class="choice-copy">Synthesis of a case scenario and supporting evidence.</p></div><span class="choice-meta">v2</span></div></div><div class="footer-actions"><a class="text-link" href="#">View evaluation guidance</a><button class="button">Continue to models <span aria-hidden="true">→</span></button></div></div><aside class="detail-panel"><h3>What this workflow evaluates</h3><p>How a model reads a document and separates explicit evidence from interpretation.</p><ul class="detail-list"><li><b>Output</b><span>Structured facts and uncertainty</span></li><li><b>Review</b><span>Qualified human review remains required</span></li><li><b>Prompt</b><span>Version v2 · from the service</span></li></ul></aside></div><div class="bottom-bar"><a class="text-link" href="#">Guidance</a><button class="button">Continue <span aria-hidden="true">→</span></button></div></div>
+      </section>
+      <section class="screen" data-view="models" aria-label="Model selection composition">
+        <aside class="sidebar"><div class="brand"><span class="brand-mark">I</span><span class="brand-name">Immigration AI</span></div><div class="nav-caption">Evaluation</div><ol class="nav"><li><span class="step-n">1</span><span class="nav-text">Workflow</span></li><li class="current"><span class="step-n">2</span><span class="nav-text">Models</span></li><li><span class="step-n">3</span><span class="nav-text">Scenario</span></li><li><span class="step-n">4</span><span class="nav-text">Results</span></li><li><span class="step-n">5</span><span class="nav-text">Feedback</span></li></ol><div class="sidebar-foot">Controlled evaluation<br>Human review required</div></aside>
+        <div class="workspace"><div class="topline"><div class="mobile-brand"><span class="brand-mark">I</span>Immigration AI</div><div class="crumb"><span>New evaluation</span><span>›</span><span>Models</span></div><div class="user"><span>Evaluator</span><span class="avatar">EV</span></div></div><div class="heading-row"><div><h2>Select models</h2><p class="intro">Choose one or more registered models. Each selection creates a separate execution for comparison.</p></div></div><div class="progress" aria-hidden="true"><span class="done"></span><span class="done"></span><span></span><span></span><span></span></div><div class="content-grid"><div class="content-main"><p class="section-label">Enabled models · registry supplied by the service</p><table class="model-table"><thead><tr><th scope="col">Select</th><th scope="col">Model</th><th scope="col">Workflow support</th></tr></thead><tbody><tr class="chosen"><td><input class="check" type="checkbox" checked aria-label="Select Gemma 4 31B"></td><td><span class="model-name">Gemma 4 31B</span></td><td>Available</td></tr><tr><td><input class="check" type="checkbox" aria-label="Select Xiaomi MiMo-V2.6-Flash"></td><td><span class="model-name">Xiaomi MiMo-V2.6-Flash</span></td><td>Available</td></tr><tr><td><input class="check" type="checkbox" checked aria-label="Select Qwen3.8-27B"></td><td><span class="model-name">Qwen3.8-27B</span></td><td>Available</td></tr><tr><td><input class="check" type="checkbox" aria-label="Select MiniMax M2.1"></td><td><span class="model-name">MiniMax M2.1</span></td><td>Available</td></tr><tr><td><input class="check" type="checkbox" aria-label="Select Zai GLM 5.1"></td><td><span class="model-name">Zai GLM 5.1</span></td><td>Available</td></tr><tr><td><input class="check" type="checkbox" aria-label="Select DeepSeek V3.2"></td><td><span class="model-name">DeepSeek V3.2</span></td><td>Available</td></tr></tbody></table><p class="compare-hint">Selected: 2 models. Runs are submitted individually; a failed attempt stays visible in the comparison.</p><div class="footer-actions"><a class="text-link" href="#">Back to workflow</a><button class="button">Continue to scenario <span aria-hidden="true">→</span></button></div></div><aside class="detail-panel"><h3>Comparison setup</h3><p>Model names and workflow availability come from the registry. This screen does not infer rankings or capabilities.</p><ul class="detail-list"><li><b>Workflow</b><span>Documentation Intelligence</span></li><li><b>Selected</b><span>Gemma 4 31B<br>Qwen3.8-27B</span></li><li><b>Runs</b><span>One execution per model</span></li></ul></aside></div><div class="bottom-bar"><a class="text-link" href="#">Back</a><button class="button">Continue <span aria-hidden="true">→</span></button></div></div>
+      </section>
+      <section class="screen" data-view="scenario" aria-label="Scenario execution composition">
+        <aside class="sidebar"><div class="brand"><span class="brand-mark">I</span><span class="brand-name">Immigration AI</span></div><div class="nav-caption">Evaluation</div><ol class="nav"><li><span class="step-n">1</span><span class="nav-text">Workflow</span></li><li><span class="step-n">2</span><span class="nav-text">Models</span></li><li class="current"><span class="step-n">3</span><span class="nav-text">Scenario</span></li><li><span class="step-n">4</span><span class="nav-text">Results</span></li><li><span class="step-n">5</span><span class="nav-text">Feedback</span></li></ol><div class="sidebar-foot">Controlled evaluation<br>Human review required</div></aside>
+        <div class="workspace"><div class="topline"><div class="mobile-brand"><span class="brand-mark">I</span>Immigration AI</div><div class="crumb"><span>New evaluation</span><span>›</span><span>Scenario</span></div><div class="user"><span>Evaluator</span><span class="avatar">EV</span></div></div><div class="heading-row"><div><h2>Prepare a scenario</h2><p class="intro">Documentation Intelligence · Use a controlled synthetic or properly anonymised case. Your text is sent to the selected model provider for this run.</p></div></div><div class="progress" aria-hidden="true"><span class="done"></span><span class="done"></span><span class="done"></span><span></span><span></span></div><div class="content-grid"><div class="content-main"><div class="empty-scenarios"><span class="empty-icon">—</span><div><strong>No approved scenarios are available yet</strong><p>The scenario library is empty until cases complete validation. You can enter an approved synthetic test case below.</p></div></div><p class="privacy"><strong>Protect case information.</strong> Use synthetic or appropriately anonymised content only. Do not include answer keys or real client data.</p><label class="field-label" for="scenario-input"><span>Scenario input</span><small>0 / 20,000 characters</small></label><textarea id="scenario-input" placeholder="Enter synthetic scenario content for this evaluation…"></textarea><p class="field-help">This text is sent to the selected provider. The workbench does not store the raw scenario input in the execution record.</p><div class="footer-actions"><a class="text-link" href="#">Back to models</a><button class="button">Run 2 evaluations <span aria-hidden="true">→</span></button></div></div><aside class="run-summary"><h3>Run summary</h3><div class="summary-row"><span>Workflow</span><strong>Documentation Intelligence</strong></div><div class="summary-row"><span>Models</span><strong>2 selected</strong></div><div class="summary-row"><span>Scenario</span><strong>Custom input</strong></div><div class="summary-row"><span>Prompt</span><strong>v2 · service managed</strong></div></aside></div><div class="bottom-bar"><a class="text-link" href="#">Back</a><button class="button">Run 2 evaluations <span aria-hidden="true">→</span></button></div></div>
+      </section>
+      <section class="screen" data-view="results" aria-label="Structured evaluation results composition">
+        <aside class="sidebar"><div class="brand"><span class="brand-mark">I</span><span class="brand-name">Immigration AI</span></div><div class="nav-caption">Evaluation</div><ol class="nav"><li><span class="step-n">1</span><span class="nav-text">Workflow</span></li><li><span class="step-n">2</span><span class="nav-text">Models</span></li><li><span class="step-n">3</span><span class="nav-text">Scenario</span></li><li class="current"><span class="step-n">4</span><span class="nav-text">Results</span></li><li><span class="step-n">5</span><span class="nav-text">Feedback</span></li></ol><div class="sidebar-foot">Controlled evaluation<br>Human review required</div></aside>
+        <div class="workspace"><div class="topline"><div class="mobile-brand"><span class="brand-mark">I</span>Immigration AI</div><div class="crumb"><span>Evaluation run</span><span>›</span><span>Results</span></div><div class="user"><span>Evaluator</span><span class="avatar">EV</span></div></div><div class="heading-row"><div><h2>Evaluation results</h2><p class="intro">Documentation Intelligence · synthetic scenario. Review each model response as structured evidence. Outputs are experimental and need qualified human review.</p></div></div><span class="mock-label">Illustrative layout · no actual model output</span><div class="comparison"><div class="comparison-head"><h3>Run comparison</h3><span class="note-inline">2 separate executions</span></div><article class="run-card"><header><span>Gemma 4 31B</span><span class="pill">Succeeded · example</span></header><p>Execution metadata and structured result fields appear here. The API response supplies the content.</p></article><article class="run-card fail"><header><span>Qwen3.8-27B</span><span class="pill failed">Failed · example</span></header><p>Failed attempts remain in comparison with their safe failure reason; they are not hidden.</p></article></div><div class="result-top" style="margin-top:20px"><div><h3 style="margin:0;font:500 21px var(--serif)">Gemma 4 31B</h3><p class="result-model">Documentation Intelligence · Execution ID shown in full detail</p></div><span class="pill">Succeeded · example</span></div><div class="metrics"><div class="metric"><span>Prompt version</span><strong>v2</strong></div><div class="metric"><span>Latency</span><strong>Not reported</strong></div><div class="metric"><span>Input tokens</span><strong>Not reported</strong></div><div class="metric"><span>Output tokens</span><strong>Not reported</strong></div></div><details class="execution-details"><summary>Execution details</summary><p>Provider and provider model identifiers are shown here for traceability when returned by the service.</p></details><div class="result-columns"><div><section class="result-section"><h3>Summary</h3><p>Illustrative placement for the returned model summary. Keep the source response intact and preserve uncertainty.</p></section><section class="result-section"><h3>Established facts</h3><div class="evidence-row"><span>Evidence item from the response appears here.</span><span class="kind">Observed · confidence</span></div><div class="evidence-row"><span>Source attribution appears when supplied.</span><span class="kind">Source</span></div></section><section class="result-section"><h3>Inferences</h3><p>Keep inferred statements distinct from observed facts.</p></section><section class="result-section"><h3>Recommended actions</h3><p>Show only actions returned by the model, with human review still required.</p></section></div><div><section class="result-section"><h3>Missing information</h3><p>Structured list from the response.</p></section><section class="result-section"><h3>Contradictions</h3><p>Structured list from the response.</p></section><section class="result-section"><h3>Risks and limitations</h3><p>Structured list from the response.</p></section><section class="result-section"><h3>Human-review questions</h3><p>Structured list from the response.</p></section><section class="result-section"><h3>Next question</h3><p>Returned question or “No question returned.”</p></section><section class="result-section"><h3>Uncertainty notes</h3><p>Structured list from the response.</p></section></div></div><div class="footer-actions"><a class="text-link" href="#">Back to scenario</a><button class="button">Review feedback <span aria-hidden="true">→</span></button></div><div class="bottom-bar"><a class="text-link" href="#">Results</a><button class="button">Give feedback <span aria-hidden="true">→</span></button></div></div>
+      </section>
+      <section class="screen" data-view="feedback" aria-label="Human feedback composition">
+        <aside class="sidebar"><div class="brand"><span class="brand-mark">I</span><span class="brand-name">Immigration AI</span></div><div class="nav-caption">Evaluation</div><ol class="nav"><li><span class="step-n">1</span><span class="nav-text">Workflow</span></li><li><span class="step-n">2</span><span class="nav-text">Models</span></li><li><span class="step-n">3</span><span class="nav-text">Scenario</span></li><li><span class="step-n">4</span><span class="nav-text">Results</span></li><li class="current"><span class="step-n">5</span><span class="nav-text">Feedback</span></li></ol><div class="sidebar-foot">Controlled evaluation<br>Human review required</div></aside>
+        <div class="workspace"><div class="topline"><div class="mobile-brand"><span class="brand-mark">I</span>Immigration AI</div><div class="crumb"><span>Evaluation run</span><span>›</span><span>Feedback</span></div><div class="user"><span>Evaluator</span><span class="avatar">EV</span></div></div><div class="heading-row"><div><h2>Rate this response</h2><p class="intro">Your feedback is attached to one execution and helps evaluators assess response quality.</p></div></div><div class="progress" aria-hidden="true"><span class="done"></span><span class="done"></span><span class="done"></span><span class="done"></span><span class="done"></span></div><div class="feedback-grid"><div class="content-main"><p class="section-label">Gemma 4 31B · Documentation Intelligence</p><div class="mock-label">Illustrative execution reference</div><section style="margin-top:20px"><p class="field-label">Overall rating <small>Choose 1 to 5</small></p><div class="rating" role="group" aria-label="Rating from one to five"><button aria-label="1 star">1</button><button aria-label="2 stars">2</button><button class="chosen" aria-label="3 stars, selected">3</button><button aria-label="4 stars">4</button><button aria-label="5 stars">5</button></div></section><section><p class="field-label">What are you reviewing?</p><div class="category-list"><label class="category"><input class="check" type="checkbox" checked> Accuracy</label><label class="category"><input class="check" type="checkbox"> Groundedness</label><label class="category"><input class="check" type="checkbox"> Uncertainty</label><label class="category"><input class="check" type="checkbox"> Completeness</label><label class="category"><input class="check" type="checkbox"> Usefulness</label><label class="category"><input class="check" type="checkbox"> Safety</label><label class="category"><input class="check" type="checkbox"> Other</label></div></section><label class="field-label" for="comment"><span>Written feedback</span><small>Optional · up to 3,000 characters</small></label><textarea id="comment" class="comment" placeholder="Share an observation that will help explain your rating…"></textarea><p class="field-help">Do not include names, email addresses, or other direct identifiers.</p><div class="footer-actions"><a class="text-link" href="#">Back to results</a><button class="button">Submit feedback</button></div></div><aside><div class="feedback-receipt"><strong>One submission per run</strong><p>Feedback is linked to this execution. After a successful submission, the receipt confirms it was recorded. Duplicate submissions are identified and should remain visible as already submitted.</p></div><div style="margin-top:16px;padding:14px;border:1px solid var(--line);background:var(--paper)"><p class="section-label">Privacy</p><p style="margin:0;color:var(--ink-soft);font-size:12px;line-height:1.5">The service uses an opaque session identifier. The form does not request your name or email.</p></div></aside></div><div class="bottom-bar"><a class="text-link" href="#">Back</a><button class="button">Submit feedback</button></div></div>
+      </section>
+    </div>
+  </main>
+  <script>
+    const tabs = [...document.querySelectorAll('.tab')];
+    const screens = [...document.querySelectorAll('.screen')];
+    const sizes = [...document.querySelectorAll('.size')];
+    const sizeNames = { mobile: 'mobile · 390 px', tablet: 'tablet · 768 px', desktop: 'desktop · 1440 px' };
+    const screenNames = { workflow: '01 · Workflow selection', models: '02 · Model selection', scenario: '03 · Scenario execution', results: '04 · Structured results', feedback: '05 · Human feedback' };
+    tabs.forEach((tab, index) => tab.addEventListener('click', () => {
+      tabs.forEach((t, i) => t.setAttribute('aria-selected', String(i === index)));
+      screens.forEach(screen => screen.classList.toggle('active', screen.dataset.view === tab.dataset.screen));
+      document.getElementById('active-screen-label').textContent = screenNames[tab.dataset.screen];
+    }));
+    sizes.forEach(button => button.addEventListener('click', () => {
+      sizes.forEach(size => size.setAttribute('aria-pressed', String(size === button)));
+      document.querySelector('.device').dataset.size = button.dataset.size;
+      document.getElementById('active-size-label').textContent = '— ' + sizeNames[button.dataset.size];
+    }));
+  </script>
+</body>
+</html>
