@@ -10,8 +10,8 @@ from uuid import uuid4
 
 from ..core.config import Settings
 from ..core.errors import NotFoundError, PersistenceUnavailable
-from ..schemas import (ExecutionRecord, ExecutionResponse, FeedbackRecord, FeedbackRequest,
-                       FeedbackResponse)
+from ..schemas import (AttachmentLifecycleStatus, AttachmentRecord, ExecutionRecord, ExecutionResponse,
+                       ExecutionStage, FeedbackRecord, FeedbackRequest, FeedbackResponse, OptimizationStatus)
 
 logger = logging.getLogger(__name__)
 DB_CONNECT_TIMEOUT_SECONDS = 3
@@ -54,8 +54,25 @@ def _has_range_check(checks: list[dict], expression: str, lower: int, upper: int
 
 class Repository(Protocol):
     async def check_database_readiness(self) -> bool: ...
+    async def check_attachment_storage_readiness(self) -> bool: ...
     async def readiness(self) -> tuple[bool, str | None]: ...
-    async def save_execution(self, execution: ExecutionResponse, scenario_id: str | None) -> None: ...
+    def hash_session(self, session_id: str) -> str: ...
+    async def create_attachment(self, record: AttachmentRecord) -> AttachmentRecord: ...
+    async def update_attachment_status(
+        self,
+        attachment_id: str,
+        *,
+        status: AttachmentLifecycleStatus,
+        cloudinary_asset_id: str | None = None,
+        cloudinary_version: int | None = None,
+        failure_code: str | None = None,
+    ) -> AttachmentRecord: ...
+    async def get_attachment(self, attachment_id: str) -> AttachmentRecord: ...
+    async def get_attachment_by_idempotency(self, session_hash: str, idempotency_key: str) -> AttachmentRecord | None: ...
+    async def list_active_session_attachments(self, session_hash: str, now: datetime | None = None) -> list[AttachmentRecord]: ...
+    async def list_execution_attachments(self, execution_id: str) -> list[str]: ...
+    async def list_referenced_attachment_public_ids(self) -> set[str]: ...
+    async def save_execution(self, execution: ExecutionResponse, scenario_id: str | None, attachment_ids: list[str] | None = None) -> None: ...
     async def get_execution(self, execution_id: str) -> ExecutionRecord: ...
     async def save_feedback(self, execution_id: str, payload: FeedbackRequest) -> FeedbackResponse: ...
     async def list_feedback(self, execution_id: str) -> list[FeedbackRecord]: ...
@@ -63,21 +80,126 @@ class Repository(Protocol):
 
 class MemoryRepository:
     """Process-local test adapter only. Never use for shared staging persistence."""
-    def __init__(self):
+    def __init__(self, hmac_secret: str = "test-hmac-secret"):
         self.available = True
+        self.attachment_storage_available = True
+        self.hmac_secret = hmac_secret
         self.executions: dict[str, ExecutionRecord] = {}
         self.feedback: dict[str, FeedbackResponse] = {}
         self.feedback_payloads: dict[str, FeedbackRecord] = {}
         self.idempotency: set[str] = set()
+        self.attachments: dict[str, AttachmentRecord] = {}
+        self.attachment_idempotency: dict[tuple[str, str], str] = {}
+        self.execution_attachments: dict[str, list[str]] = {}
 
     async def check_database_readiness(self) -> bool:
-        return True
+        return self.available
+
+    async def check_attachment_storage_readiness(self) -> bool:
+        return self.available and self.attachment_storage_available
 
     async def readiness(self) -> tuple[bool, str | None]:
         return False, "test_adapter"
 
-    async def save_execution(self, execution, scenario_id=None):
-        self.executions[execution.execution_id] = ExecutionRecord(**execution.model_dump())
+    def hash_session(self, session_id: str) -> str:
+        if not self.hmac_secret:
+            raise PersistenceUnavailable("FEEDBACK_HMAC_SECRET is required for session hashing")
+        return hmac.new(self.hmac_secret.encode(), session_id.encode(), hashlib.sha256).hexdigest()
+
+    async def create_attachment(self, record: AttachmentRecord) -> AttachmentRecord:
+        if not await self.check_attachment_storage_readiness():
+            raise PersistenceUnavailable()
+        key = (record.session_hash, record.idempotency_key)
+        existing_id = self.attachment_idempotency.get(key)
+        if existing_id and existing_id in self.attachments:
+            return self.attachments[existing_id]
+        if any(item.cloudinary_public_id == record.cloudinary_public_id for item in self.attachments.values()):
+            raise ValueError("duplicate_attachment_public_id")
+        stored = AttachmentRecord(**record.model_dump())
+        self.attachments[stored.attachment_id] = stored
+        self.attachment_idempotency[key] = stored.attachment_id
+        return stored
+
+    async def update_attachment_status(
+        self,
+        attachment_id: str,
+        *,
+        status: AttachmentLifecycleStatus,
+        cloudinary_asset_id: str | None = None,
+        cloudinary_version: int | None = None,
+        failure_code: str | None = None,
+    ) -> AttachmentRecord:
+        if not await self.check_attachment_storage_readiness():
+            raise PersistenceUnavailable()
+        if attachment_id not in self.attachments:
+            raise NotFoundError("Attachment record not found")
+        current = self.attachments[attachment_id]
+        updated = current.model_copy(
+            update={
+                "status": status,
+                "cloudinary_asset_id": cloudinary_asset_id if cloudinary_asset_id is not None else current.cloudinary_asset_id,
+                "cloudinary_version": cloudinary_version if cloudinary_version is not None else current.cloudinary_version,
+                "failure_code": failure_code,
+                "updated_at": datetime.now(timezone.utc),
+            }
+        )
+        self.attachments[attachment_id] = updated
+        return updated
+
+    async def get_attachment(self, attachment_id: str) -> AttachmentRecord:
+        if not await self.check_attachment_storage_readiness():
+            raise PersistenceUnavailable()
+        record = self.attachments.get(attachment_id)
+        if record is None:
+            raise NotFoundError("Attachment record not found")
+        return record
+
+    async def get_attachment_by_idempotency(self, session_hash: str, idempotency_key: str) -> AttachmentRecord | None:
+        if not await self.check_attachment_storage_readiness():
+            raise PersistenceUnavailable()
+        attachment_id = self.attachment_idempotency.get((session_hash, idempotency_key))
+        return self.attachments.get(attachment_id) if attachment_id else None
+
+    async def list_active_session_attachments(self, session_hash: str, now: datetime | None = None) -> list[AttachmentRecord]:
+        if not await self.check_attachment_storage_readiness():
+            raise PersistenceUnavailable()
+        ref_now = now or datetime.now(timezone.utc)
+        return [
+            item
+            for item in self.attachments.values()
+            if item.session_hash == session_hash
+            and item.status in {AttachmentLifecycleStatus.uploading, AttachmentLifecycleStatus.ready}
+            and item.expires_at > ref_now
+        ]
+
+    async def list_execution_attachments(self, execution_id: str) -> list[str]:
+        if execution_id not in self.executions:
+            raise NotFoundError()
+        return list(self.execution_attachments.get(execution_id, []))
+
+    async def list_referenced_attachment_public_ids(self) -> set[str]:
+        now = datetime.now(timezone.utc)
+        linked_ids = {att_id for ids in self.execution_attachments.values() for att_id in ids}
+        protected: set[str] = set()
+        for item in self.attachments.values():
+            if item.attachment_id in linked_ids or (
+                item.status in {AttachmentLifecycleStatus.uploading, AttachmentLifecycleStatus.ready}
+                and item.expires_at > now
+            ):
+                protected.add(item.cloudinary_public_id)
+        return protected
+
+    async def save_execution(self, execution, scenario_id=None, attachment_ids: list[str] | None = None):
+        linked = list(attachment_ids or [])
+        for attachment_id in linked:
+            if attachment_id not in self.attachments:
+                raise NotFoundError("Referenced attachment record does not exist")
+        self.executions[execution.execution_id] = ExecutionRecord(
+            **execution.model_dump(),
+            attachment_ids=linked,
+        )
+        if linked:
+            self.execution_attachments[execution.execution_id] = linked
 
     async def get_execution(self, execution_id):
         if execution_id not in self.executions:
@@ -276,15 +398,299 @@ class PostgresRepository:
             return False, "FEEDBACK_HMAC_SECRET"
         return True, None
 
-    async def save_execution(self, execution, scenario_id=None):
+    def hash_session(self, session_id: str) -> str:
+        if not self.hmac_secret:
+            raise PersistenceUnavailable("FEEDBACK_HMAC_SECRET is required for session hashing")
+        return hmac.new(self.hmac_secret.encode(), session_id.encode(), hashlib.sha256).hexdigest()
+
+    def _check_attachment_tables_sync(self) -> bool:
+        with self._connect() as conn:
+            with conn.cursor(row_factory=self.dict_row) as cur:
+                cur.execute("""SELECT
+                    has_schema_privilege(current_user, 'public', 'USAGE') AS schema_usage,
+                    has_table_privilege(current_user, 'public.ai_eval_attachments', 'SELECT') AS attachments_select,
+                    has_table_privilege(current_user, 'public.ai_eval_attachments', 'INSERT') AS attachments_insert,
+                    has_column_privilege(current_user, 'public.ai_eval_attachments', 'status', 'UPDATE') AS update_status,
+                    has_column_privilege(current_user, 'public.ai_eval_attachments', 'cloudinary_asset_id', 'UPDATE') AS update_asset_id,
+                    has_column_privilege(current_user, 'public.ai_eval_attachments', 'cloudinary_version', 'UPDATE') AS update_version,
+                    has_column_privilege(current_user, 'public.ai_eval_attachments', 'failure_code', 'UPDATE') AS update_failure,
+                    has_column_privilege(current_user, 'public.ai_eval_attachments', 'updated_at', 'UPDATE') AS update_updated_at,
+                    has_table_privilege(current_user, 'public.ai_eval_execution_attachments', 'SELECT') AS exec_attachments_select,
+                    has_table_privilege(current_user, 'public.ai_eval_execution_attachments', 'INSERT') AS exec_attachments_insert""")
+                privileges = cur.fetchone()
+                if not privileges or not all(privileges.values()):
+                    return False
+
+                cur.execute("""SELECT rolname,
+                    has_table_privilege(oid, 'public.ai_eval_attachments', 'SELECT') AS attachments_select,
+                    has_table_privilege(oid, 'public.ai_eval_attachments', 'INSERT') AS attachments_insert,
+                    has_table_privilege(oid, 'public.ai_eval_attachments', 'UPDATE') AS attachments_update,
+                    has_table_privilege(oid, 'public.ai_eval_attachments', 'DELETE') AS attachments_delete,
+                    has_table_privilege(oid, 'public.ai_eval_execution_attachments', 'SELECT') AS exec_attachments_select,
+                    has_table_privilege(oid, 'public.ai_eval_execution_attachments', 'INSERT') AS exec_attachments_insert,
+                    has_table_privilege(oid, 'public.ai_eval_execution_attachments', 'UPDATE') AS exec_attachments_update,
+                    has_table_privilege(oid, 'public.ai_eval_execution_attachments', 'DELETE') AS exec_attachments_delete
+                    FROM pg_roles WHERE rolname IN ('anon','authenticated','service_role')""")
+                restricted_keys = ("attachments_select", "attachments_insert", "attachments_update", "attachments_delete",
+                                   "exec_attachments_select", "exec_attachments_insert", "exec_attachments_update", "exec_attachments_delete")
+                for role in cur.fetchall():
+                    if any(role[key] for key in restricted_keys):
+                        return False
+
+                cur.execute("""SELECT c.relname, c.relrowsecurity FROM pg_class c
+                    JOIN pg_namespace n ON n.oid=c.relnamespace
+                    WHERE n.nspname='public' AND c.relname IN ('ai_eval_attachments','ai_eval_execution_attachments')""")
+                rls = {row["relname"]: row["relrowsecurity"] for row in cur.fetchall()}
+                if rls != {"ai_eval_attachments": True, "ai_eval_execution_attachments": True}:
+                    return False
+
+                cur.execute("""SELECT r.rolname FROM pg_roles r WHERE pg_has_role(current_user, r.oid, 'MEMBER')""")
+                current_roles = {row["rolname"] for row in cur.fetchall()} | {"public"}
+                cur.execute("""SELECT tablename, roles, cmd, qual, with_check FROM pg_policies
+                    WHERE schemaname='public' AND tablename IN ('ai_eval_attachments','ai_eval_execution_attachments')""")
+                policies = cur.fetchall()
+                expected_policies = {
+                    "ai_eval_attachments": (("SELECT", "qual"), ("INSERT", "with_check"), ("UPDATE", "with_check")),
+                    "ai_eval_execution_attachments": (("SELECT", "qual"), ("INSERT", "with_check")),
+                }
+                for table, commands in expected_policies.items():
+                    for command, predicate in commands:
+                        if not any(policy["tablename"] == table and policy["cmd"] == command
+                                   and any(role in current_roles for role in policy["roles"])
+                                   and policy[predicate] == "true"
+                                   for policy in policies):
+                            return False
+                if any(set(policy["roles"]) & {"anon", "authenticated"} for policy in policies):
+                    return False
+
+                cur.execute("SELECT * FROM public.ai_eval_attachments LIMIT 0")
+                cur.execute("SELECT * FROM public.ai_eval_execution_attachments LIMIT 0")
+                cur.execute("SELECT * FROM public.ai_eval_execution_stages LIMIT 0")
+        return True
+
+    async def check_attachment_storage_readiness(self) -> bool:
+        try:
+            return await asyncio.wait_for(asyncio.to_thread(self._check_attachment_tables_sync), timeout=DB_OPERATION_TIMEOUT_SECONDS)
+        except Exception as exc:
+            logger.warning("Attachment database readiness failed (%s)", type(exc).__name__)
+            return False
+
+    @staticmethod
+    def _row_to_attachment(row: dict) -> AttachmentRecord:
+        metadata = row.get("optimization_metadata")
+        if isinstance(metadata, str):
+            metadata = json.loads(metadata)
+        return AttachmentRecord(
+            attachment_id=str(row["id"]),
+            session_hash=row["session_hash"],
+            idempotency_key=row["idempotency_key"],
+            filename=row["filename"],
+            content_type=row["content_type"],
+            file_kind=row["file_kind"],
+            original_size_bytes=row["original_size_bytes"],
+            original_sha256=row["original_sha256"],
+            stored_size_bytes=row["stored_size_bytes"],
+            stored_sha256=row["stored_sha256"],
+            optimization_status=OptimizationStatus(row["optimization_status"]),
+            optimization_method=row["optimization_method"],
+            optimization_metadata=metadata or {},
+            cloudinary_asset_id=row.get("cloudinary_asset_id"),
+            cloudinary_public_id=row["cloudinary_public_id"],
+            cloudinary_resource_type=row["cloudinary_resource_type"],
+            cloudinary_version=row.get("cloudinary_version"),
+            delivery_type=row.get("delivery_type", "authenticated"),
+            status=AttachmentLifecycleStatus(row["status"]),
+            failure_code=row.get("failure_code"),
+            created_at=row["created_at"],
+            updated_at=row["updated_at"],
+            expires_at=row["expires_at"],
+        )
+
+    async def create_attachment(self, record: AttachmentRecord) -> AttachmentRecord:
+        row = await self._run(
+            """INSERT INTO public.ai_eval_attachments (
+                id, session_hash, idempotency_key, filename, content_type, file_kind,
+                original_size_bytes, original_sha256, stored_size_bytes, stored_sha256,
+                optimization_status, optimization_method, optimization_metadata,
+                cloudinary_asset_id, cloudinary_public_id, cloudinary_resource_type,
+                cloudinary_version, delivery_type, status, failure_code,
+                created_at, updated_at, expires_at
+            ) VALUES (
+                %s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s::jsonb,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s
+            )
+            ON CONFLICT (session_hash, idempotency_key) DO NOTHING
+            RETURNING id, session_hash, idempotency_key, filename, content_type, file_kind,
+                      original_size_bytes, original_sha256, stored_size_bytes, stored_sha256,
+                      optimization_status, optimization_method, optimization_metadata,
+                      cloudinary_asset_id, cloudinary_public_id, cloudinary_resource_type,
+                      cloudinary_version, delivery_type, status, failure_code,
+                      created_at, updated_at, expires_at""",
+            (
+                record.attachment_id,
+                record.session_hash,
+                record.idempotency_key,
+                record.filename,
+                record.content_type,
+                record.file_kind,
+                record.original_size_bytes,
+                record.original_sha256,
+                record.stored_size_bytes,
+                record.stored_sha256,
+                record.optimization_status.value,
+                record.optimization_method,
+                json.dumps(record.optimization_metadata),
+                record.cloudinary_asset_id,
+                record.cloudinary_public_id,
+                record.cloudinary_resource_type,
+                record.cloudinary_version,
+                record.delivery_type,
+                record.status.value,
+                record.failure_code,
+                record.created_at,
+                record.updated_at,
+                record.expires_at,
+            ),
+            returning=True,
+        )
+        if row is not None:
+            return self._row_to_attachment(row)
+        existing = await self.get_attachment_by_idempotency(record.session_hash, record.idempotency_key)
+        if existing is None:
+            raise PersistenceUnavailable("Attachment record could not be created or retrieved")
+        return existing
+
+    async def update_attachment_status(
+        self,
+        attachment_id: str,
+        *,
+        status: AttachmentLifecycleStatus,
+        cloudinary_asset_id: str | None = None,
+        cloudinary_version: int | None = None,
+        failure_code: str | None = None,
+    ) -> AttachmentRecord:
+        row = await self._run(
+            """UPDATE public.ai_eval_attachments
+               SET status = %s,
+                   cloudinary_asset_id = COALESCE(%s, cloudinary_asset_id),
+                   cloudinary_version = COALESCE(%s, cloudinary_version),
+                   failure_code = %s,
+                   updated_at = now()
+               WHERE id = %s
+               RETURNING id, session_hash, idempotency_key, filename, content_type, file_kind,
+                         original_size_bytes, original_sha256, stored_size_bytes, stored_sha256,
+                         optimization_status, optimization_method, optimization_metadata,
+                         cloudinary_asset_id, cloudinary_public_id, cloudinary_resource_type,
+                         cloudinary_version, delivery_type, status, failure_code,
+                         created_at, updated_at, expires_at""",
+            (status.value, cloudinary_asset_id, cloudinary_version, failure_code, attachment_id),
+            returning=True,
+        )
+        if row is None:
+            raise NotFoundError("Attachment record not found")
+        return self._row_to_attachment(row)
+
+    async def get_attachment(self, attachment_id: str) -> AttachmentRecord:
+        row = await self._run(
+            """SELECT id, session_hash, idempotency_key, filename, content_type, file_kind,
+                      original_size_bytes, original_sha256, stored_size_bytes, stored_sha256,
+                      optimization_status, optimization_method, optimization_metadata,
+                      cloudinary_asset_id, cloudinary_public_id, cloudinary_resource_type,
+                      cloudinary_version, delivery_type, status, failure_code,
+                      created_at, updated_at, expires_at
+               FROM public.ai_eval_attachments WHERE id = %s""",
+            (attachment_id,),
+            returning=True,
+        )
+        if row is None:
+            raise NotFoundError("Attachment record not found")
+        return self._row_to_attachment(row)
+
+    async def get_attachment_by_idempotency(self, session_hash: str, idempotency_key: str) -> AttachmentRecord | None:
+        row = await self._run(
+            """SELECT id, session_hash, idempotency_key, filename, content_type, file_kind,
+                      original_size_bytes, original_sha256, stored_size_bytes, stored_sha256,
+                      optimization_status, optimization_method, optimization_metadata,
+                      cloudinary_asset_id, cloudinary_public_id, cloudinary_resource_type,
+                      cloudinary_version, delivery_type, status, failure_code,
+                      created_at, updated_at, expires_at
+               FROM public.ai_eval_attachments
+               WHERE session_hash = %s AND idempotency_key = %s""",
+            (session_hash, idempotency_key),
+            returning=True,
+        )
+        return self._row_to_attachment(row) if row is not None else None
+
+    async def list_active_session_attachments(self, session_hash: str, now: datetime | None = None) -> list[AttachmentRecord]:
+        ref_now = now or datetime.now(timezone.utc)
+        rows = await self._run(
+            """SELECT id, session_hash, idempotency_key, filename, content_type, file_kind,
+                      original_size_bytes, original_sha256, stored_size_bytes, stored_sha256,
+                      optimization_status, optimization_method, optimization_metadata,
+                      cloudinary_asset_id, cloudinary_public_id, cloudinary_resource_type,
+                      cloudinary_version, delivery_type, status, failure_code,
+                      created_at, updated_at, expires_at
+               FROM public.ai_eval_attachments
+               WHERE session_hash = %s
+                 AND status IN ('uploading', 'ready')
+                 AND expires_at > %s
+               ORDER BY created_at""",
+            (session_hash, ref_now),
+            returning="all",
+        )
+        return [self._row_to_attachment(row) for row in (rows or [])]
+
+    async def list_execution_attachments(self, execution_id: str) -> list[str]:
+        rows = await self._run(
+            """SELECT attachment_id FROM public.ai_eval_execution_attachments
+               WHERE execution_id = %s ORDER BY ordinal""",
+            (execution_id,),
+            returning="all",
+        )
+        return [str(row["attachment_id"]) for row in (rows or [])]
+
+    async def list_referenced_attachment_public_ids(self) -> set[str]:
+        rows = await self._run(
+            """SELECT DISTINCT a.cloudinary_public_id
+               FROM public.ai_eval_attachments a
+               LEFT JOIN public.ai_eval_execution_attachments ea ON ea.attachment_id = a.id
+               WHERE ea.execution_id IS NOT NULL
+                  OR (a.status IN ('uploading', 'ready') AND a.expires_at > now())""",
+            returning="all",
+        )
+        return {row["cloudinary_public_id"] for row in (rows or []) if row.get("cloudinary_public_id")}
+
+    async def save_execution(self, execution, scenario_id=None, attachment_ids: list[str] | None = None):
         result = execution.result.model_dump() if execution.result else None
         error = execution.error.model_dump() if execution.error else None
-        await self._run("""INSERT INTO public.ai_eval_executions
-            (id, workflow_key, model_key, provider, model_id, prompt_version, scenario_id, status, result_json, error_json, latency_ms, input_tokens, output_tokens)
-            VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s::jsonb,%s::jsonb,%s,%s,%s)""",
-            (execution.execution_id, execution.workflow_key, execution.model_key, execution.provider, execution.model_id,
-             execution.prompt_version, scenario_id, execution.status.value, json.dumps(result) if result else None,
-             json.dumps(error) if error else None, execution.latency_ms, execution.input_tokens, execution.output_tokens))
+        linked = list(attachment_ids or [])
+        stages = list(execution.stages or [])
+
+        def work():
+            with self._connect() as conn:
+                with conn.cursor(row_factory=self.dict_row) as cur:
+                    cur.execute("""INSERT INTO public.ai_eval_executions
+                        (id, workflow_key, model_key, provider, model_id, prompt_version, scenario_id, status, result_json, error_json, latency_ms, input_tokens, output_tokens)
+                        VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s::jsonb,%s::jsonb,%s,%s,%s)""",
+                        (execution.execution_id, execution.workflow_key, execution.model_key, execution.provider, execution.model_id,
+                         execution.prompt_version, scenario_id, execution.status.value, json.dumps(result) if result else None,
+                         json.dumps(error) if error else None, execution.latency_ms, execution.input_tokens, execution.output_tokens))
+                    for ordinal, attachment_id in enumerate(linked, 1):
+                        cur.execute("""INSERT INTO public.ai_eval_execution_attachments
+                            (execution_id, attachment_id, ordinal) VALUES (%s, %s, %s)""",
+                            (execution.execution_id, attachment_id, ordinal))
+                    for stage in stages:
+                        cur.execute("""INSERT INTO public.ai_eval_execution_stages
+                            (execution_id, stage_ordinal, pipeline, stage_role, model_key, provider, model_id, status, failure_code, latency_ms, metadata)
+                            VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s::jsonb)""",
+                            (execution.execution_id, stage.stage_ordinal, stage.pipeline, stage.stage_role, stage.model_key,
+                             stage.provider, stage.model_id, stage.status.value, stage.failure_code, stage.latency_ms,
+                             json.dumps(stage.metadata)))
+
+        try:
+            await asyncio.wait_for(asyncio.to_thread(work), timeout=DB_OPERATION_TIMEOUT_SECONDS)
+        except Exception as exc:
+            logger.warning("Evaluation database operation failed (%s)", type(exc).__name__)
+            raise PersistenceUnavailable() from exc
 
     async def get_execution(self, execution_id):
         row = await self._run("""SELECT id, workflow_key, model_key, provider, model_id, prompt_version,
@@ -292,9 +698,26 @@ class PostgresRepository:
             FROM public.ai_eval_executions WHERE id=%s""", (execution_id,), returning=True)
         if row is None:
             raise NotFoundError()
+        stage_rows = await self._run("""SELECT stage_ordinal, pipeline, stage_role, model_key, provider, model_id,
+            status, failure_code, latency_ms, metadata FROM public.ai_eval_execution_stages
+            WHERE execution_id=%s ORDER BY stage_ordinal""", (execution_id,), returning="all")
+        stages = [ExecutionStage(
+            stage_ordinal=item["stage_ordinal"], pipeline=item["pipeline"], stage_role=item["stage_role"],
+            model_key=item["model_key"], provider=item["provider"], model_id=item["model_id"],
+            status=item["status"], failure_code=item.get("failure_code"), latency_ms=item.get("latency_ms"),
+            metadata=item.get("metadata") or {},
+        ) for item in (stage_rows or [])]
+        ocr_stage = next((item for item in stages if item.stage_role == "ocr_extraction"), None)
         return ExecutionRecord(execution_id=str(row["id"]), workflow_key=row["workflow_key"], model_key=row["model_key"],
             provider=row["provider"], model_id=row["model_id"], prompt_version=row["prompt_version"], status=row["status"],
-            result=row["result_json"], error=row["error_json"], latency_ms=row["latency_ms"], input_tokens=row["input_tokens"],
+            result=row["result_json"], error=row["error_json"],
+            pipeline=stages[0].pipeline if stages else "direct",
+            extraction_model_key=ocr_stage.model_key if ocr_stage else None,
+            extraction_model_id=ocr_stage.model_id if ocr_stage else None,
+            extraction_provider=ocr_stage.provider if ocr_stage else None,
+            extraction_latency_ms=ocr_stage.latency_ms if ocr_stage else None,
+            stages=stages,
+            latency_ms=row["latency_ms"], input_tokens=row["input_tokens"],
             output_tokens=row["output_tokens"], created_at=row["created_at"])
 
     async def save_feedback(self, execution_id, payload):
@@ -338,9 +761,20 @@ class UnavailableRepository:
     async def check_database_readiness(self) -> bool:
         return False
 
+    async def check_attachment_storage_readiness(self) -> bool:
+        return False
+
     async def readiness(self) -> tuple[bool, str | None]:
         return False, "DATABASE_URL"
 
+    def hash_session(self, session_id: str) -> str: raise PersistenceUnavailable()
+    async def create_attachment(self, *args, **kwargs): raise PersistenceUnavailable()
+    async def update_attachment_status(self, *args, **kwargs): raise PersistenceUnavailable()
+    async def get_attachment(self, *args, **kwargs): raise PersistenceUnavailable()
+    async def get_attachment_by_idempotency(self, *args, **kwargs): raise PersistenceUnavailable()
+    async def list_active_session_attachments(self, *args, **kwargs): raise PersistenceUnavailable()
+    async def list_execution_attachments(self, *args, **kwargs): raise PersistenceUnavailable()
+    async def list_referenced_attachment_public_ids(self, *args, **kwargs): raise PersistenceUnavailable()
     async def save_execution(self, *args, **kwargs): raise PersistenceUnavailable()
     async def get_execution(self, *args, **kwargs): raise PersistenceUnavailable()
     async def save_feedback(self, *args, **kwargs): raise PersistenceUnavailable()

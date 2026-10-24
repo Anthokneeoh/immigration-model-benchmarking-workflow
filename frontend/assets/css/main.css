@@ -175,6 +175,19 @@ button, a, input, textarea { -webkit-tap-highlight-color: transparent; }
 .feedback-input { min-height: 120px; resize: vertical; }
 .scenario-input::placeholder, .feedback-input::placeholder { color: var(--placeholder); opacity: 1; }
 .field-help { margin: 8px 0 0; color: var(--muted); font-size: 13px; line-height: 1.45; }
+.upload-section { margin-top: 24px; }
+.upload-dropzone { border: 1px dashed var(--control-line); background: var(--canvas); padding: 18px; text-align: center; border-radius: 8px; }
+.upload-dropzone.is-dragging { border-color: var(--accent); background: var(--accent-soft); }
+.upload-dropzone p { margin: 0 0 6px; }
+.upload-button { margin-top: 10px; min-height: 44px; }
+.upload-list { list-style: none; margin: 12px 0 0; padding: 0; border-top: 1px solid var(--line); }
+.upload-list li { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+.upload-list li div { min-width: 0; display: grid; gap: 3px; }
+.upload-list strong { overflow-wrap: anywhere; }
+.upload-list span { color: var(--muted); font-size: 13px; }
+.route-summary { margin-top: 16px; padding: 12px 14px; background: var(--canvas); border: 1px solid var(--line); display: grid; gap: 4px; font-size: 14px; line-height: 1.45; }
+.route-summary span { color: var(--ink-soft); }
+.field-help-inline { margin-left: 6px; color: var(--muted); font-size: 13px; font-weight: 400; }
 .run-summary { padding: 16px; background: var(--canvas); }
 .run-summary h3 { margin: 0 0 10px; font: 500 19px/1.25 var(--font-editorial); }
 .summary-line { display: flex; align-items: start; justify-content: space-between; gap: 12px; padding: 9px 0; border-top: 1px solid var(--line); color: var(--muted); font-size: 13px; line-height: 1.4; }

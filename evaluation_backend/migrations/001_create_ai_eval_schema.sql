@@ -5,19 +5,19 @@ BEGIN;
 
 DO $$
 BEGIN
-  IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname='ai_eval_runtime') THEN
-    CREATE ROLE ai_eval_runtime NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION;
-  ELSIF EXISTS (SELECT 1 FROM pg_roles WHERE rolname='ai_eval_runtime' AND (rolcanlogin OR rolsuper)) THEN
-    RAISE EXCEPTION 'ai_eval_runtime must remain a non-superuser NOLOGIN privilege group';
+  IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname='evaluation_workbench_runtime') THEN
+    CREATE ROLE evaluation_workbench_runtime NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION;
+  ELSIF EXISTS (SELECT 1 FROM pg_roles WHERE rolname='evaluation_workbench_runtime' AND (rolcanlogin OR rolsuper)) THEN
+    RAISE EXCEPTION 'evaluation_workbench_runtime must remain a non-superuser NOLOGIN privilege group';
   END IF;
   IF EXISTS (
     SELECT 1 FROM pg_auth_members m
     JOIN pg_roles member_role ON member_role.oid=m.member
     JOIN pg_roles granted_role ON granted_role.oid=m.roleid
-    WHERE member_role.rolname='ai_eval_runtime'
+    WHERE member_role.rolname='evaluation_workbench_runtime'
       AND granted_role.rolname IN ('postgres','service_role')
   ) THEN
-    RAISE EXCEPTION 'ai_eval_runtime must not inherit postgres or service_role';
+    RAISE EXCEPTION 'evaluation_workbench_runtime must not inherit postgres or service_role';
   END IF;
 END $$;
 
@@ -78,22 +78,22 @@ BEGIN
   END LOOP;
 END $$;
 
-GRANT USAGE ON SCHEMA public TO ai_eval_runtime;
-GRANT SELECT, INSERT ON TABLE public.ai_eval_executions TO ai_eval_runtime;
-GRANT SELECT, INSERT ON TABLE public.ai_eval_feedback TO ai_eval_runtime;
+GRANT USAGE ON SCHEMA public TO evaluation_workbench_runtime;
+GRANT SELECT, INSERT ON TABLE public.ai_eval_executions TO evaluation_workbench_runtime;
+GRANT SELECT, INSERT ON TABLE public.ai_eval_feedback TO evaluation_workbench_runtime;
 
 ALTER TABLE public.ai_eval_executions ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.ai_eval_feedback ENABLE ROW LEVEL SECURITY;
 
 CREATE POLICY ai_eval_executions_runtime_select ON public.ai_eval_executions
-  FOR SELECT TO ai_eval_runtime USING (true);
+  FOR SELECT TO evaluation_workbench_runtime USING (true);
 CREATE POLICY ai_eval_executions_runtime_insert ON public.ai_eval_executions
-  FOR INSERT TO ai_eval_runtime WITH CHECK (true);
+  FOR INSERT TO evaluation_workbench_runtime WITH CHECK (true);
 CREATE POLICY ai_eval_feedback_runtime_select ON public.ai_eval_feedback
-  FOR SELECT TO ai_eval_runtime USING (true);
+  FOR SELECT TO evaluation_workbench_runtime USING (true);
 CREATE POLICY ai_eval_feedback_runtime_insert ON public.ai_eval_feedback
-  FOR INSERT TO ai_eval_runtime WITH CHECK (true);
+  FOR INSERT TO evaluation_workbench_runtime WITH CHECK (true);
 
--- Create ai_eval_app separately, set its password out-of-band, and grant
--- it membership in ai_eval_runtime. Do not grant privileged role membership.
+-- Create evaluation_workbench_app separately, set its password out-of-band, and grant
+-- it membership in evaluation_workbench_runtime. Do not grant privileged role membership.
 COMMIT;

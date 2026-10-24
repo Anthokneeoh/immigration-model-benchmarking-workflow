@@ -29,6 +29,13 @@ def get_workflow(key: str) -> Workflow:
 def load_prompt(workflow_key: str, version: str | None = None) -> tuple[str, str]:
     workflow = get_workflow(workflow_key)
     resolved = version or workflow.prompt_version
+    if resolved == "v3":
+        base, _ = load_prompt(workflow_key, "v2")
+        try:
+            addendum = (PROMPT_ROOT / workflow_key / "v3.md").read_text(encoding="utf-8")
+        except FileNotFoundError as exc:
+            raise NotFoundError("Prompt version is unavailable") from exc
+        return base + "\n\n" + addendum, resolved
     path = PROMPT_ROOT / workflow_key / f"{resolved}.md"
     try:
         return path.read_text(encoding="utf-8"), resolved

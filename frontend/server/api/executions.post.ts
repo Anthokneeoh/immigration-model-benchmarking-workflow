@@ -7,6 +7,7 @@ import {
   readJsonLimited,
   tooManyRequests,
   backendTimeout,
+  ensureSessionId,
 } from '../utils/api'
 import { validateExecutionInput } from '../utils/validation'
 
@@ -23,7 +24,7 @@ export default defineEventHandler(async (event) => {
 
   return proxyBackend(event, '/api/v1/executions', {
     method: 'POST',
-    body: validation.value,
+    body: { ...validation.value, session_id: ensureSessionId(event) },
     timeoutMs: backendTimeout(event),
     unknownOnTimeout: true,
   })

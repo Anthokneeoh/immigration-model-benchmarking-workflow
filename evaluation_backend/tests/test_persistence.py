@@ -49,7 +49,7 @@ def catalog_constraints():
 
 
 EXPECTED_POLICIES = [
-    {"tablename":table, "roles":["ai_eval_runtime"], "cmd":command,
+    {"tablename":table, "roles":["evaluation_workbench_runtime"], "cmd":command,
      "qual":"true" if command == "SELECT" else None,
      "with_check":"true" if command == "INSERT" else None}
     for table in ("ai_eval_executions", "ai_eval_feedback") for command in ("SELECT", "INSERT")
@@ -83,7 +83,7 @@ class FakeCursor:
                 {"relname":"ai_eval_executions", "relrowsecurity":True},
                 {"relname":"ai_eval_feedback", "relrowsecurity":True}])
         elif "pg_has_role" in query:
-            self.result = self.state.get("current_roles", [{"rolname": "ai_eval_runtime"}])
+            self.result = self.state.get("current_roles", [{"rolname": "evaluation_workbench_runtime"}])
         elif "FROM pg_policies" in query:
             self.result = self.state.get("policies", EXPECTED_POLICIES)
         elif normalized.startswith("SELECT id FROM public.ai_eval_executions"):
@@ -297,3 +297,140 @@ async def test_database_can_be_reachable_but_feedback_readiness_requires_hmac(mo
     repo, _ = repository(monkeypatch)
     repo.hmac_secret = None
     assert await repo.readiness() == (False,"FEEDBACK_HMAC_SECRET")
+
+
+@pytest.mark.asyncio
+async def test_postgres_attachment_lifecycle_and_execution_linkage(monkeypatch):
+    """Mocked test: verifies PostgresRepository SQL for attachment creation, state transition, and execution linking."""
+    from datetime import timedelta
+    from app.schemas import AttachmentLifecycleStatus, AttachmentRecord, OptimizationStatus
+
+    repo, state = repository(monkeypatch)
+    now = datetime.now(timezone.utc)
+    att_id = str(uuid4())
+    session_hash = repo.hash_session("a" * 48)
+    record = AttachmentRecord(
+        attachment_id=att_id,
+        session_hash=session_hash,
+        idempotency_key="idem-key-12345678",
+        filename="passport.pdf",
+        content_type="application/pdf",
+        file_kind="pdf",
+        original_size_bytes=1024,
+        original_sha256="a" * 64,
+        stored_size_bytes=1024,
+        stored_sha256="a" * 64,
+        optimization_status=OptimizationStatus.unchanged_original,
+        optimization_method="original_retained_lossless_policy",
+        optimization_metadata={"optimized": False, "page_count": 1, "bytes_saved": 0},
+        cloudinary_asset_id=None,
+        cloudinary_public_id=f"immigration-workbench/{att_id.replace('-', '')}.pdf",
+        cloudinary_resource_type="raw",
+        cloudinary_version=None,
+        delivery_type="authenticated",
+        status=AttachmentLifecycleStatus.uploading,
+        failure_code=None,
+        created_at=now,
+        updated_at=now,
+        expires_at=now + timedelta(hours=1),
+    )
+
+    row_dict = {
+        "id": att_id,
+        "session_hash": record.session_hash,
+        "idempotency_key": record.idempotency_key,
+        "filename": record.filename,
+        "content_type": record.content_type,
+        "file_kind": record.file_kind,
+        "original_size_bytes": record.original_size_bytes,
+        "original_sha256": record.original_sha256,
+        "stored_size_bytes": record.stored_size_bytes,
+        "stored_sha256": record.stored_sha256,
+        "optimization_status": record.optimization_status.value,
+        "optimization_method": record.optimization_method,
+        "optimization_metadata": record.optimization_metadata,
+        "cloudinary_asset_id": None,
+        "cloudinary_public_id": record.cloudinary_public_id,
+        "cloudinary_resource_type": record.cloudinary_resource_type,
+        "cloudinary_version": None,
+        "delivery_type": "authenticated",
+        "status": "uploading",
+        "failure_code": None,
+        "created_at": now,
+        "updated_at": now,
+        "expires_at": record.expires_at,
+    }
+
+    original_execute = FakeCursor.execute
+
+    def attachment_aware_execute(self, query, params=()):
+        original_execute(self, query, params)
+        normalized = " ".join(query.split())
+        if normalized.startswith("INSERT INTO public.ai_eval_attachments"):
+            self.result = [dict(row_dict)]
+        elif normalized.startswith("UPDATE public.ai_eval_attachments"):
+            row_dict["status"] = params[0]
+            row_dict["cloudinary_asset_id"] = params[1]
+            row_dict["cloudinary_version"] = params[2]
+            row_dict["failure_code"] = params[3]
+            self.result = [dict(row_dict)]
+        elif normalized.startswith("SELECT id, session_hash, idempotency_key") and "WHERE id =" in normalized:
+            self.result = [dict(row_dict)]
+        elif normalized.startswith("SELECT attachment_id FROM public.ai_eval_execution_attachments"):
+            self.result = [{"attachment_id": att_id}]
+
+    monkeypatch.setattr(FakeCursor, "execute", attachment_aware_execute)
+
+    created = await repo.create_attachment(record)
+    assert created.status == AttachmentLifecycleStatus.uploading
+    ready = await repo.update_attachment_status(
+        att_id,
+        status=AttachmentLifecycleStatus.ready,
+        cloudinary_asset_id="asset-xyz",
+        cloudinary_version=7,
+    )
+    assert ready.status == AttachmentLifecycleStatus.ready
+    assert ready.cloudinary_asset_id == "asset-xyz"
+
+    fetched = await repo.get_attachment(att_id)
+    assert fetched.attachment_id == att_id and fetched.status == AttachmentLifecycleStatus.ready
+
+    execution = example_execution(state["execution_id"])
+    await repo.save_execution(execution, "synthetic-1", attachment_ids=[att_id])
+    linked_ids = await repo.list_execution_attachments(state["execution_id"])
+    assert linked_ids == [att_id]
+    sql = "\n".join(q for q, _ in state["queries"])
+    assert "INSERT INTO public.ai_eval_attachments" in sql
+    assert "UPDATE public.ai_eval_attachments" in sql
+    assert "INSERT INTO public.ai_eval_execution_attachments" in sql
+
+
+@pytest.mark.asyncio
+async def test_postgres_persists_pipeline_stages_with_execution(monkeypatch):
+    """Mocked test: verifies stage rows are inserted in the same transaction and read back."""
+    from datetime import datetime, timezone
+    from app.schemas import ExecutionStage, ExecutionStatus
+
+    repo, state = repository(monkeypatch)
+    execution = example_execution(state["execution_id"])
+    execution = execution.model_copy(update={
+        "pipeline": "ocr_first",
+        "extraction_model_key": "deepseek-ocr-2",
+        "extraction_model_id": "deepseek/deepseek-ocr-2",
+        "extraction_provider": "novita",
+        "stages": [
+            ExecutionStage(stage_ordinal=1, pipeline="ocr_first", stage_role="ocr_extraction",
+                model_key="deepseek-ocr-2", provider="novita", model_id="deepseek/deepseek-ocr-2",
+                status=ExecutionStatus.succeeded, latency_ms=1200, metadata={"extracted_characters": 40}),
+            ExecutionStage(stage_ordinal=2, pipeline="ocr_first", stage_role="structured_evaluation",
+                model_key="gemma-4-31b", provider="openrouter", model_id="google/gemma-4-31b-it",
+                status=ExecutionStatus.succeeded, latency_ms=900, metadata={}),
+        ],
+    })
+    await repo.save_execution(execution, "synthetic-1")
+    sql = "\n".join(q for q, _ in state["queries"])
+    assert "INSERT INTO public.ai_eval_execution_stages" in sql
+    stage_params = [params for q, params in state["queries"] if q.startswith("INSERT INTO public.ai_eval_execution_stages")]
+    assert len(stage_params) == 2
+    assert stage_params[0][2] == "ocr_first" and stage_params[0][3] == "ocr_extraction"
+    assert stage_params[1][3] == "structured_evaluation"

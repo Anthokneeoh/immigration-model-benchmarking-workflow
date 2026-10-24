@@ -9,6 +9,33 @@ export interface ModelOption {
   model_key: string
   display_name: string
   workflows: string[]
+  modalities?: string[]
+  document_routes?: string[]
+  role?: 'structured' | 'ocr'
+  capability_note?: string | null
+}
+
+export interface UploadCapabilities {
+  limits: { max_file_bytes: number; max_files: number; max_total_bytes: number; max_pdf_pages: number }
+  routes: Record<string, Record<string, string[]>>
+  direct_models?: Record<string, string[]>
+  ocr_pipelines?: Record<string, { ocr_models: string[]; evaluators: string[] }>
+}
+
+export interface UploadedAttachmentResponse {
+  attachment_ref: string
+  attachment_id: string
+  filename: string
+  content_type: string
+  file_kind: 'pdf' | 'docx' | 'image'
+  original_size_bytes: number
+  stored_size_bytes: number
+  bytes_saved: number
+  optimization_status: 'optimized' | 'unchanged_original' | 'not_applicable'
+  optimization_method: string
+  status: 'uploading' | 'ready' | 'failed' | 'orphaned_remote' | 'expired'
+  expires_at: string
+  timings_ms?: Record<string, number>
 }
 
 export interface Scenario {
@@ -39,6 +66,19 @@ export interface WorkflowResult {
   uncertainty_notes: string[]
 }
 
+export interface ExecutionStage {
+  stage_ordinal: number
+  pipeline: 'direct' | 'ocr_first'
+  stage_role: 'ocr_extraction' | 'structured_evaluation'
+  model_key: string
+  provider: string
+  model_id: string
+  status: 'succeeded' | 'failed'
+  failure_code: string | null
+  latency_ms: number | null
+  metadata: Record<string, unknown>
+}
+
 export interface ExecutionResponse {
   execution_id: string
   workflow_key: string
@@ -53,6 +93,12 @@ export interface ExecutionResponse {
     message: string
     failure_reason: string | null
   } | null
+  pipeline?: 'direct' | 'ocr_first'
+  extraction_model_key?: string | null
+  extraction_model_id?: string | null
+  extraction_provider?: string | null
+  extraction_latency_ms?: number | null
+  stages?: ExecutionStage[]
   latency_ms: number | null
   input_tokens: number | null
   output_tokens: number | null
@@ -61,6 +107,9 @@ export interface ExecutionResponse {
 
 export interface ExecutionView {
   model: ModelOption
+  label: string
+  ocrModelKey?: string
+  evaluatorModelKey?: string
   response?: ExecutionResponse
   requestError?: { code: string; message: string }
   elapsedMs: number

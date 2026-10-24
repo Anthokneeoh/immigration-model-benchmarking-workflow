@@ -23,6 +23,23 @@ class Settings(BaseSettings):
     database_url: str | None = None
     supabase_url: str | None = None
     feedback_hmac_secret: str | None = None
+    cloudinary_cloud_name: str | None = None
+    cloudinary_api_key: str | None = None
+    cloudinary_api_secret: str | None = None
+    max_upload_bytes: int = Field(default=10 * 1024 * 1024, ge=1, le=10 * 1024 * 1024)
+    max_upload_total_bytes: int = Field(default=20 * 1024 * 1024, ge=1, le=20 * 1024 * 1024)
+    max_pdf_pages: int = Field(default=20, ge=1, le=100)
+    max_rendered_pdf_pages: int = Field(default=10, ge=1, le=50)
+    pdf_render_dpi: int = Field(default=150, ge=72, le=300)
+    max_rendered_page_dimension: int = Field(default=1800, ge=256, le=4096)
+    max_rendered_page_bytes: int = Field(default=2 * 1024 * 1024, ge=1024, le=10 * 1024 * 1024)
+    max_total_image_bytes: int = Field(default=10 * 1024 * 1024, ge=1024, le=20 * 1024 * 1024)
+    max_extracted_text_chars: int = Field(default=50000, ge=100, le=200000)
+    upload_image_max_dimension: int = Field(default=2400, ge=256, le=4096)
+    upload_jpeg_quality: int = Field(default=85, ge=50, le=95)
+    upload_webp_quality: int = Field(default=85, ge=50, le=95)
+    max_image_pixels: int = Field(default=25_000_000, ge=100_000, le=100_000_000)
+    attachment_ttl_seconds: int = Field(default=3600, ge=60, le=86400)
 
     @field_validator("database_url")
     @classmethod
