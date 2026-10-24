@@ -29,6 +29,8 @@ The BFF adds request body limits, fixed-window process-local rate limits, bounde
 
 No login or user accounts are implemented by decision. Anyone with the demonstration URL can use it. Keep the URL restricted to the intended internal audience. The in-memory rate limiter is per process and resets when the server restarts; it is appropriate only for this standalone demo.
 
+Document uploads use same-origin Nuxt routes to request signed Cloudinary upload intents and finalize opaque attachment references. Configure Cloudinary only in the backend `.env`; see `evaluation_backend/README.md` for private delivery, PDF access, limits, retention, and limitations. Do not put provider or Cloudinary secrets in Nuxt public runtime variables.
+
 Nuxt 3 reached end of life on 31 July 2026. The current production dependency audit (2026-10-21) reports 11 high-severity advisories in Nuxt/Nitro transitive dependencies. This implementation is an authorized internal demo; do not deploy it as a production frontend without moving to a supported framework release and reassessing the dependency tree. See [Nuxt's lifecycle notice](https://nuxt.com/docs/3.x/bridge/configuration).
 
 ## Checks

@@ -14,6 +14,10 @@ export default defineEventHandler(async (event) => {
       model_key: item.model_key,
       display_name: item.display_name,
       workflows: item.workflows.filter((workflow): workflow is string => typeof workflow === 'string'),
+      modalities: Array.isArray(item.modalities) ? item.modalities.filter((modality): modality is string => typeof modality === 'string') : ['text'],
+      document_routes: Array.isArray(item.document_routes) ? item.document_routes.filter((route): route is string => typeof route === 'string') : [],
+      role: item.role === 'ocr' ? 'ocr' : 'structured',
+      capability_note: typeof item.capability_note === 'string' ? item.capability_note : null,
     }]
   })
   return { items }

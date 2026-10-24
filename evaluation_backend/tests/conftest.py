@@ -12,11 +12,12 @@ class FakeAdapter:
         self.calls = []
         self.finish_reason = "stop"
         self.refusal = None
+        self.reasoning_present = False
     async def complete(self, **kwargs):
         self.calls.append(kwargs)
         if self.error: raise self.error
         from app.providers.base import ProviderReply
-        return ProviderReply(self.output, 10, 20, self.finish_reason, self.refusal)
+        return ProviderReply(self.output, 10, 20, self.finish_reason, self.refusal, reasoning_present=self.reasoning_present)
 
 
 @pytest.fixture

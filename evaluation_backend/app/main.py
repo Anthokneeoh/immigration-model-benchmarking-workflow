@@ -11,6 +11,7 @@ from .providers.openrouter import OpenRouterAdapter
 from .providers.novita import NovitaAdapter
 from .services.execution import ExecutionService
 from .services.persistence import create_repository
+from .services.uploads import UploadManager
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
 logger = logging.getLogger(__name__)
@@ -22,18 +23,20 @@ def create_app(settings: Settings | None = None, repository=None, adapters=None)
     app.add_middleware(CORSMiddleware, allow_origins=settings.cors_origin_list, allow_credentials=False, allow_methods=["GET","POST"], allow_headers=["Authorization","Content-Type","X-Request-ID"])
     app.state.settings = settings
     app.state.repository = repository or create_repository(settings)
+    app.state.upload_manager = UploadManager(settings, app.state.repository)
     if adapters is None:
         adapters = {
             "openrouter": OpenRouterAdapter(settings.openrouter_api_key, settings.request_timeout_seconds, settings.provider_retries),
             "novita": NovitaAdapter(settings.novita_api_key, settings.request_timeout_seconds, settings.provider_retries),
         }
-    app.state.execution_service = ExecutionService(settings, app.state.repository, adapters)
+    app.state.execution_service = ExecutionService(settings, app.state.repository, adapters, app.state.upload_manager)
 
     @app.middleware("http")
     async def correlation_and_size(request: Request, call_next):
         request_id = request.headers.get("X-Request-ID", "")[:100] or str(uuid.uuid4())
         request.state.request_id = request_id
-        max_bytes = settings.max_input_chars * 4 + 8192
+        is_upload = request.url.path.rstrip("/") == "/api/v1/uploads" and request.method == "POST"
+        max_bytes = (settings.max_upload_bytes + 65536) if is_upload else (settings.max_input_chars * 4 + 8192)
         try:
             if int(request.headers.get("content-length", "0")) > max_bytes:
                 return JSONResponse(status_code=413, content={"detail":{"code":"request_too_large","message":"Request body exceeds configured limit."}}, headers={"X-Request-ID":request_id})

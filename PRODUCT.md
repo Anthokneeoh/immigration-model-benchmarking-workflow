@@ -33,7 +33,7 @@ The backend API contract and model registry are authoritative. Nuxt server API r
 ### Existing
 
 - Three immigration workflows: Documentation Intelligence, Case Intake, and Case Intelligence.
-- Six enabled model keys in the backend registry; callers submit registry keys, never provider model IDs.
+- Seven enabled model keys in the backend registry, with explicit modality and per-workflow input routing; callers submit registry keys, never provider model IDs.
 - Versioned prompts and a shared strict `WorkflowResult` schema for current workflows.
 - Backend APIs for workflow/model/scenario metadata, individual persisted execution retrieval, and feedback.
 - Successful and failed model attempts are persisted. Provider/model failure may be represented inside an HTTP 200 execution response with `status: "failed"`.
